@@ -79,3 +79,4 @@ firmware/test/test_hit_detect
 # Music: keep only our own synthesized demo track (songs from elsewhere are copyrighted)
 game/music/*
 !game/music/demo.ogg
+.DS_Store
