@@ -1,0 +1,265 @@
+% AirTaiko final report -- compile with XeLaTeX (latexmk -xelatex report.tex)
+\documentclass[12pt, a4paper]{article}
+\usepackage[a4paper, margin=2.5cm, headheight=15pt]{geometry}
+\usepackage{fontspec}
+% Mac (MacTeX): xeCJK with Times New Roman + Kaiti TC; otherwise free fonts.
+\IfFileExists{ctexhook.sty}{%
+  \usepackage{xeCJK}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+  \IfFontExistsTF{Kaiti TC}{%
+    \setCJKmainfont[AutoFakeBold=4, AutoFakeSlant=0.2]{Kaiti TC}
+    \setCJKsansfont[AutoFakeBold=4, AutoFakeSlant=0.2]{Kaiti TC}
+    \setCJKmonofont{Kaiti TC}}{%
+    \setCJKmainfont[AutoFakeBold=2]{Noto Serif CJK TC}
+    \setCJKmonofont{Noto Sans CJK TC}}
+  \linespread{1.25}
+}{%
+  \setmainfont{Noto Serif CJK TC}[BoldFont={* Bold}, ItalicFont={*}, ItalicFeatures={FakeSlant=0.2}]
+  \setmonofont{Noto Sans CJK TC}[Scale=0.85]
+  \XeTeXlinebreaklocale "zh"
+  \XeTeXlinebreakskip = 0pt plus 1pt
+  \linespread{1.2}
+}
+\sloppy
+\usepackage{indentfirst}
+\setlength{\parindent}{2em}
+\usepackage{fancyhdr}
+\usepackage{graphicx, booktabs, tabularx, array, amsmath, enumitem, float, caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\setlist{itemsep=1pt, topsep=3pt}
+\captionsetup{font=small}
+\renewcommand{\figurename}{圖}
+\renewcommand{\tablename}{表}
+\renewcommand{\refname}{參考資料}
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\appendixname}{附錄}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small AirTaiko 期末報告}
+\rhead{\small EE3021 電工實驗（嵌入式系統）}
+\cfoot{\small \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\title{\textbf{AirTaiko：以兩塊 STM32 IoT Node 作為無線鼓棒的太鼓節奏遊戲}\\[4pt]\large 期末書面報告}
+\author{李健誌、黃琮堡、莊景皓}
+\date{2026 年 12 月\\[2pt]\small\url{https://github.com/leezhi1019/ESLab-FinalProject}}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent 我們用兩塊 B-L475E-IOT01A（STM32L475）開發板當作左右鼓棒：在空中揮動、急停就是一次敲擊。每塊板子以 FreeRTOS 的三個任務即時讀取 416~Hz 的加速度計與陀螺儀資料，在板上偵測敲擊、記下微秒級時間戳並初步分出「咚」（往下打）或「咔」（往側邊打），再經 BLE 自訂 GATT 服務送到 Mac。電腦端的自製太鼓遊戲以板子的時間戳判定「良／可／不可」，並在每首歌前做 10 下的個人校準。143 場實際遊戲（13090 下）的紀錄顯示：咚咔分類準確率從第一版的 71\% 提高到 92.9\%，打擊時間誤差中位數 +4~ms、88\% 落在「良」的 ±50~ms 內，BLE 傳送抖動的 95 百分位為 12.5~ms，且不影響判定。
+\end{abstract}
+
+\section{動機}
+太鼓達人是很受歡迎的節奏遊戲，但需要實體鼓。我們想做到「兩手各拿一塊板子，在空中就能打」。歷屆專題有「空氣爵士鼓」，但它是自由演奏：打到就發聲，沒有判定時間準不準，也不分打法。節奏遊戲的要求高得多：
+\begin{itemize}
+\item \textbf{時間}：「良」的判定窗口只有 ±50~ms，從感測、偵測、無線傳送到判定的每一段延遲與抖動都要控制。
+\item \textbf{分類}：同一支鼓棒要分出兩種打法（咚、咔），打錯就會失分。
+\item \textbf{即時與多工}：取樣、偵測、無線傳送要同時進行，不能互相拖累。
+\end{itemize}
+這三點正好對應課程的重點：即時作業系統、中斷與計時、輸入輸出裝置與無線通訊。
+
+\section{系統概述}
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\small,
+  blk/.style={draw, rounded corners=3pt, minimum width=2.4cm, minimum height=1.1cm, align=center, fill=white},
+  hot/.style={blk, draw=red!70!black, fill=red!6, line width=0.8pt},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={font=\scriptsize, text=black!60}]
+\node[blk] (imu) {LSM6DSL\\{\scriptsize 416 Hz, I2C}};
+\node[blk, right=1.3cm of imu] (sen) {TASK\_SENSOR\\{\scriptsize High}};
+\node[hot, right=1.3cm of sen] (dsp) {TASK\_DSP\\{\scriptsize 偵測、分類}};
+\node[blk, right=1.3cm of dsp] (ble) {TASK\_BLE\\{\scriptsize BlueNRG-MS}};
+\begin{scope}[on background layer]
+\node[draw=black!40, fill=black!3, rounded corners=4pt, inner sep=7pt, fit=(imu)(sen)(dsp)(ble),
+  label={[anchor=south west, font=\small\bfseries]north west:每支鼓棒：STM32L475 + FreeRTOS（左右兩塊相同）}] {};
+\end{scope}
+\draw[arr] (imu) -- node[lbl, above]{EXTI} (sen);
+\draw[arr] (sen) -- node[lbl, above]{queue} (dsp);
+\draw[arr] (dsp) -- node[lbl, above]{queue} (ble);
+\node[blk, below=1.6cm of imu, xshift=0.5cm] (link) {BLE central\\{\scriptsize 時鐘同步}};
+\node[hot, right=1.3cm of link] (model) {個人校準\\{\scriptsize 咚／咔}};
+\node[blk, right=1.3cm of model] (judge) {判定\\{\scriptsize 良／可／不可}};
+\node[blk, right=1.3cm of judge] (ui) {pygame\\{\scriptsize 畫面、音樂}};
+\begin{scope}[on background layer]
+\node[draw=black!40, fill=black!3, rounded corners=4pt, inner sep=7pt, fit=(link)(model)(judge)(ui),
+  label={[anchor=north west, font=\small\bfseries]south west:Mac：Python（bleak + pygame）}] {};
+\end{scope}
+\draw[arr] (ble.south) |- ++(0,-0.8) -| node[lbl, pos=0.25, above]{HIT notify（每一下 19 bytes）} (link.north);
+\draw[arr] (link) -- (model); \draw[arr] (model) -- (judge); \draw[arr] (judge) -- (ui);
+\end{tikzpicture}}
+\caption{系統架構。偵測在板子上做，BLE 只傳打擊事件；遊戲以板子的時間戳判定。}
+\end{figure}
+
+硬體是兩塊 B-L475E-IOT01A Discovery kit（STM32L475VG，Cortex-M4 80~MHz），使用板上的 LSM6DSL 六軸慣性感測器與 BlueNRG-MS BLE 模組，以行動電源或 USB 供電。軟體分成三部分，都放在 GitHub repo：
+\begin{itemize}
+\item \texttt{firmware/AirTaiko}：鼓棒韌體（STM32CubeIDE 專案），以及 \texttt{firmware/test} 在電腦上測試偵測演算法的程式。
+\item \texttt{game}：遊戲、判定、個人校準、譜面工具；\texttt{tools}：BLE 監看、序列埠紀錄、成果分析。
+\item 開機後鼓棒自動廣播；在 Mac 雙擊 \texttt{AirTaiko.command} 即開啟遊戲並自動連上兩支鼓棒。
+\end{itemize}
+
+\section{作法}
+\subsection{鼓棒韌體：任務、中斷與時間戳}
+韌體延伸自 HW4（BLE GATT server），改成三個 FreeRTOS（CMSIS-RTOS v2）任務：
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l l >{\raggedright\arraybackslash}p{3.4cm} Y@{}}
+\toprule
+任務 & 優先權 & 觸發 & 工作 \\
+\midrule
+TASK\_SENSOR & High & data-ready 中斷\newline → semaphore & 中斷當下用 DWT cycle counter 記 µs 時間戳；task 經 I2C（400~kHz）一次讀 12 bytes，放進 \texttt{sampleQueue}（32 筆） \\
+TASK\_DSP & AboveNormal & \texttt{sampleQueue} & 敲擊偵測與分類，結果放進 \texttt{hitQueue}（16 筆）；LOG 模式輸出原始資料 \\
+TASK\_BLE & Normal & \texttt{hitQueue}（最多等 5~ms） & 立刻 notify；平常處理廣播、連線參數、CONFIG 寫入 \\
+\bottomrule
+\end{tabularx}
+\caption{RTOS 任務設計。只有 TASK\_BLE 操作 BlueNRG，所以不需要 mutex。}
+\end{table}
+
+LSM6DSL 設定為 416~Hz、±16~g、±2000~dps，data-ready 以脈衝模式接到 INT1（EXTI11）。取樣率每 5 秒在 UART 印出一次，實測約 416--420~Hz，三個佇列都沒有丟資料。其他 I/O：USER 鍵（EXTI）切換 LOG 模式，LOG 模式以 115200 baud 送出 19 bytes 的二進位封包（每個樣本一包，含檢查碼），供 \texttt{serial\_logger.py} 錄下原始資料；每次打擊藍色 LED 閃 60~ms；GPIO D8 在「偵測到」到「交給 BLE」之間拉高，可量測處理時間。
+
+\subsection{敲擊偵測}
+在空中「敲」的特徵是揮動中突然急停：加速度出現短暫尖峰，同時旋轉快速變慢。演算法（\texttt{hit\_detect.c}，純 C、不依賴 HAL）如下：
+\begin{enumerate}
+\item \textbf{估計重力}：只有在真正靜止時更新（轉速 $<$ 20~dps 且 $|a|$ 在 1~g ± 60~mg 內，連續 100 個樣本）。動態加速度 $|a-g|$ 用來偵測敲擊。
+\item \textbf{追蹤尖峰}：$|a-g|$ 超過門檻（咚 2500~mg、咔 2100~mg）後追蹤到峰值；峰值後 4 個樣本沒有更高、降到峰值的 0.707 倍以下或超過 12 個樣本就結束。\textbf{峰值的時間}就是打擊時間，所以輕敲和重敲的時間一致，從峰值到確認約 10~ms。
+\item \textbf{確認是急停}：當下角速度要低於最近最大值的 75\%，排除「開始揮」時的尖峰。咔另外要求揮動前轉速超過 300~dps，排除隨便晃動。
+\item \textbf{分類}（見下節）。
+\item \textbf{防重複}：咚之後 80~ms 內不觸發（回彈）；咔之後 40~ms 就允許咚（咔常是咚的預備動作）；咔之後 600~ms 內方向相反的咔是「手收回來」，不算。
+\end{enumerate}
+演算法可以在電腦上用錄下的資料重跑（\texttt{replay}），並有 29 個合成資料的單元測試（例如斜著打、邊收回邊打、晃動、收回、連打、校正）。
+
+\subsection{咚咔分類的演進}
+咚是往下打，旋轉軸是水平的（像點頭）；咔是往側邊打，旋轉軸接近垂直（像搖頭）。實作時遇到的問題都是從遊戲紀錄裡找出來的，共五個版本：
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l Y Y@{}}
+\toprule
+版本 & 作法 & 發現的問題 \\
+\midrule
+v1 & 急停時加速度的方向（朝上 → 咚） & 咚咔交替時鼓棒斜著停，很多咚被判成咔 \\
+v2 & 揮動中最快的旋轉軸 & 咚常同時「從側邊收回」，最快的轉動混到橫向分量 \\
+v3 & 只看\textbf{被煞住}的轉動：$\Delta\omega = \omega(\text{尖峰前}) - \omega(\text{急停後})$，$|\cos(\Delta\omega, g)| \ge 0.5$ → 咔 & 打一陣子後咚全變咔，停 2 秒才恢復 \\
+v4 & 重力只在真正靜止時更新（原本轉速 $<$ 50~dps 就更新，手在轉折點的加速度被算進重力） & 板子只記得最後一次靜止的方向；每個人打法也不同 \\
+v5 & 加上開局校正與個人校準（3.6 節） & — \\
+\bottomrule
+\end{tabularx}
+\caption{分類方法的五個版本。}
+\end{table}
+
+\subsection{BLE 通訊}
+自訂 GATT service（UUID \texttt{a17a0000-…}）有兩個 characteristic：
+\begin{itemize}
+\item \textbf{HIT}（notify，19 bytes）：鼓棒、種類、峰值（mg）、板子時間戳（µs）、序號、旋轉軸與垂直的 cos、被煞住的角速度向量、揮動軸 cos、急停加速度方向 cos。序號用來計算掉包；後面幾個特徵讓電腦可以重新分類。
+\item \textbf{CONFIG}（read/write，9 bytes）：咚／咔門檻、防重複時間、模式、咔的最低揮速，可以不重新燒錄就調整；只寫 1 byte \texttt{0xCA} 代表「現在校正上面的方向」。
+\end{itemize}
+連線後板子要求 7.5--15~ms 的 connection interval（macOS 通常給 15~ms）。電腦端以 \texttt{bleak} 同時連兩支鼓棒；兩塊板子同名也沒關係，遊戲依 BLE 位址分配左右手並存在 \texttt{sticks.json}，按 S 可對調。
+
+\textbf{時鐘同步。}每收到一個事件，電腦計算 $\text{到達時間} - \text{板子時間}$，取最近 200 筆的最小值當作偏移量（最快送達的那一筆幾乎沒有排隊延遲），再把板子時間換成電腦時間。因此判定用的是「真正敲擊的時間」，BLE 晚到幾毫秒不影響結果；32 位元 µs 計數器溢位（約 71 分鐘）也會處理。
+
+\subsection{個人校準}
+v4 之後剩下兩個問題：板子只記得最後一次靜止時的「上面」，放下再拿起姿勢不同就會整場用錯的方向；每個人的打法也不同。v5 在每首歌前加入兩段校準：
+\begin{enumerate}
+\item \textbf{靜止 3 秒}：遊戲寫入校正指令，板子把接下來 0.3 秒（128 個樣本）的加速度平均當作重力，這段時間不偵測打擊。
+\item \textbf{各打 5 下咚、5 下咔}：每支鼓棒記下這 10 下的三個特徵（旋轉軸 cos、急停加速度方向 cos、揮動軸 cos）的中位數。之後每一下計算到自己的「咚中心」與「咔中心」的距離，近的就是答案（最近中心法）。沒有特徵時則沿用板子的判斷。
+\end{enumerate}
+判斷放在電腦上，修改不需要重新燒錄；板子原本的判斷也記錄在紀錄檔，用來比較。開發時先用過去 72 段紀錄離線模擬（每段前 5 咚 5 咔當校準），準確率從 87.1\% 提高到 93.6\%，才決定實作。
+
+\subsection{遊戲與判定}
+遊戲以 pygame 撰寫（120~fps）。判定窗口：良 ±50~ms、可 ±100~ms、晚 100--130~ms 為不可，再晚為 MISS（多等 60~ms 給 BLE）。太早（超過 100~ms）或打錯鼓會被忽略、音符保留，避免空中誤觸直接失分；大音符需要兩支鼓棒在 40~ms 內一起打同一種鼓，分數加倍。畫面上音符間距固定為每拍 250 像素、捲動速度隨 BPM 改變，讓畫面節奏與音樂一致；右下角顯示最近 30 下的時間誤差，結算畫面會建議 offset。每一場的每一下（時間、判定、誤差、BLE 抖動、分類特徵）都存成 CSV，是本專題除錯與量化成果的主要依據。
+
+\subsection{從音樂自動產生譜面}
+\texttt{auto\_chart.py} 讀取音樂檔，以 22.05~kHz、2048 點 FFT、hop 256 計算頻譜：
+\begin{enumerate}
+\item 以中值濾波做和聲／打擊聲分離（HPSS）\cite{hpss}：打擊聲在時間上短、頻率上寬，人聲與樂器相反。再分出大鼓（40--150~Hz）、小鼓（150--400~Hz 與 1.5--5~kHz）與鈸（6--11~kHz）的起音強度。
+\item 以起音強度的自相關找出 BPM，再以梳狀濾波細調 BPM 與相位 \cite{scheirer}；以小鼓落在第 2、4 拍判斷小節開頭。
+\item 在八分音符格子上，挑有鼓聲的位置由強到弱放音符直到目標密度（簡單每秒 1.5 個、困難 2.3 個並加入 16 分音符的兩下連打）。大鼓 → 咚、小鼓與鈸 → 咔；鈸的權重較低，避免跟著反拍的 hi-hat 走。最強且有鈸的重拍放大音符，約每 4 小節一個。
+\end{enumerate}
+目前有 Demo（自製配樂）與 5 首歌、各兩種難度。
+
+\section{成果}
+以下數據由 \texttt{tools/analyze\_logs.py} 從 143 場實際遊戲紀錄（11/19--12/17，共 13090 下鼓棒打擊，其中 9979 下對應到音符）自動計算。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_accuracy.png}
+\caption{各版本的咚咔分類準確率（只計對應到音符的打擊）。}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+版本 & 打擊數 & 準確率 & 咚 & 咔 \\
+\midrule
+v1 加速度方向 & 216 & 71.3\% & 67.2\% & 77.3\% \\
+v2 最快旋轉軸 & 308 & 76.9\% & 63.3\% & 96.1\% \\
+v3 被煞住的旋轉軸 & 843 & 86.4\% & 82.3\% & 92.2\% \\
+v4 + 只在靜止時更新重力 & 3804 & 85.2\% & 85.2\% & 85.3\% \\
+v5 + 個人校準 & 4808 & \textbf{92.9\%} & 94.2\% & 91.5\% \\
+\bottomrule
+\end{tabular}
+\caption{分類準確率。v4 的資料包含兩支鼓棒同時玩、換人打的場次，比 v3（一人短時間）條件更難，所以整體略低；同一批 v5 的 4808 下，板子的固定規則只有 83.7\%，個人校準為 92.9\%。}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{fig_timing.png}
+\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{fig_jitter.png}
+\end{minipage}
+\caption{左：打擊時間誤差（打對鼓的 8828 下）。右：BLE 傳送抖動（13090 次 notify，對數座標）。}
+\end{figure}
+
+\begin{itemize}
+\item \textbf{時間}：誤差中位數 +4.3~ms；中間 50\% 落在 −14.8 到 +23.4~ms，88.1\% 在「良」的 ±50~ms 內。誤差的分布主要來自玩家本身的節奏，而非系統延遲。
+\item \textbf{BLE}：抖動中位數 0~ms，95\% 低於 12.5~ms，99\% 低於 27.3~ms；因為判定使用板子時間戳，這些抖動不會反映在判定上。
+\item \textbf{板上延遲}：從加速度峰值到確認打擊約 10~ms（單元測試檢查 $\le$ 10~ms），由 DWT 計時並印在 UART 上。原計畫以邏輯分析儀量測，但板上計時已達 µs 精度、且延遲遠小於判定窗口，因此改把時間投入分類準確率。
+\item \textbf{v5 的判定}：良 3872、可 521、不可 74；打錯鼓（被忽略）341、太早 45、大音符只用單手 323。
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_sessions.png}
+\caption{每一場遊戲的咚咔分類準確率（依時間排序）。v5 之後多數場次在 95\% 以上；較低的場次多是第一次玩的人或 160~BPM 的困難譜面。}
+\end{figure}
+
+\section{討論}
+\textbf{困難與解法。}(1)「哪邊是上面」的估計會漂移，是咚咔誤判最主要的原因，最後以「只在靜止時更新」加「開局校正」解決；(2) 一次揮動中常同時有多種轉動，只看被煞住的轉動才穩定；(3) 咔的收回動作與隨手晃動會被當成打擊，以方向與揮速條件排除；(4) 兩塊板子同名、以按鍵選左右不可靠，改由電腦依 BLE 位址分配。
+
+\textbf{設計上的取捨。}偵測放在板子上：只需傳送事件、延遲低，且時間戳在中斷當下記錄；需要常常調整的分類判斷放在電腦上，修改不必重新燒錄。所有打擊都記錄下來，讓每一次調整都能用數據驗證，而不是憑感覺。
+
+\textbf{限制與未來。}校準期間需要玩家配合靜止；BLE 斷線後尚無自動重連；左右手設定存在電腦而非板子 flash；160~BPM 的 16 分音符（間隔 94~ms）接近空中揮動與偵測的極限。
+
+\begin{thebibliography}{9}\small
+\bibitem{um2153} STMicroelectronics, \emph{UM2153: Discovery kit for IoT node, multi-channel communication with STM32L4}, user manual.
+\bibitem{lsm6dsl} STMicroelectronics, \emph{LSM6DSL: iNEMO inertial module, always-on 3D accelerometer and 3D gyroscope}, datasheet.
+\bibitem{bluenrg} STMicroelectronics, \emph{PM0237: BlueNRG-MS programming guidelines}；SensorDemo / BLESensor-App application description.
+\bibitem{rtos} Arm, \emph{CMSIS-RTOS v2 API}；FreeRTOS reference manual.
+\bibitem{hpss} D. FitzGerald, ``Harmonic/percussive separation using median filtering,'' in \emph{Proc. DAFx-10}, Graz, 2010.
+\bibitem{scheirer} E. D. Scheirer, ``Tempo and beat analysis of acoustic musical signals,'' \emph{J. Acoust. Soc. Am.}, vol. 103, no. 1, pp. 588--601, 1998.
+\bibitem{libs} bleak（跨平台 Python BLE 函式庫）、pygame、NumPy、Matplotlib.
+\bibitem{course} EE3021 電工實驗（嵌入式系統）HW1、HW4、HW5、HW6 講義與範例程式；遊戲玩法參考 Bandai Namco《太鼓之達人》。
+\end{thebibliography}
+
+\appendix
+\section{使用方式}
+\begin{enumerate}
+\item \textbf{燒錄}：STM32CubeIDE 匯入 \texttt{firmware/AirTaiko}，JP4 跳 1--2、USB 接 CN7，對專案按右鍵 → Run As → STM32 C/C++ Application。兩塊板子都燒同一份。
+\item \textbf{供電}：行動電源接 CN9、JP4 跳 5--6；或直接接 USB。開機即開始 BLE 廣播。
+\item \textbf{遊戲}：Mac 雙擊 \texttt{AirTaiko.command}（第一次會自動安裝 Python 套件）。選歌後按空白鍵，照畫面靜止 3 秒、各打 5 下咚與咔，即開始。
+\item \textbf{成果分析}：\texttt{python tools/analyze\_logs.py}，圖與數字輸出到 \texttt{docs/figures}。
+\end{enumerate}
+\end{document}

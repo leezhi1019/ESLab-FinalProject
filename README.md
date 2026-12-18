@@ -4,6 +4,13 @@ EE3021 電工實驗（嵌入式系統）期末專題。兩塊 STM32 B-L475E-IOT0
 
 成員：李健誌、黃琮堡、莊景皓
 
+## 期末文件
+
+- 書面報告：[`docs/final/report.pdf`](docs/final/report.pdf)（動機、作法、成果、參考資料）
+- 簡報：[`docs/final/slides_final.pdf`](docs/final/slides_final.pdf)
+- Demo 影片：（上傳後填入 YouTube 連結）
+- 問答整理：[`docs/FAQ.md`](docs/FAQ.md)
+
 ## 怎麼玩
 
 1. 兩支鼓棒開機（行動電源接 CN9、JP4 跳 5–6，或接 USB）。開機後會自動開始 BLE 廣播。
