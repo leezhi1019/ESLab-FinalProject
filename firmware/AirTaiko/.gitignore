@@ -1,0 +1,12 @@
+Debug/
+Release/
+*.o
+*.d
+*.su
+*.elf
+*.map
+*.list
+.DS_Store
+rpi/venv/
+__pycache__/
+*.csv

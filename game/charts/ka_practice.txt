@@ -1,0 +1,11 @@
+# title: Practice - DON and KA (90 BPM)
+# bpm: 90
+# lead_in: 3.0
+d.d.d.d.
+k.k.k.k.
+d.k.d.k.
+d.k.d.k.
+k.d.k.d.
+d.d.k.k.
+d.k.k.d.
+k.k.d.d.

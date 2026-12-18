@@ -1,0 +1,12 @@
+# title: Practice - DON only (100 BPM)
+# bpm: 100
+# lead_in: 3.0
+// quarter-note DONs: use this to find the timing offset (see the result screen)
+d.d.d.d.
+d.d.d.d.
+d.d.d.d.
+d.d.d.d.
+d.d.d.d.
+d.d.d.d.
+d.d.d.d.
+d.d.d.d.

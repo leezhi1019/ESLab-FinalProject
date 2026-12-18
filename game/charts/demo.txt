@@ -1,0 +1,21 @@
+# title: Demo (120 BPM)
+# bpm: 120
+# lead_in: 3.0
+# audio: ../music/demo.ogg
+// d = DON  k = KA  D/K = big (both sticks)  . = rest     one line = one bar (4 beats)
+d.......
+d.d.d.d.
+d.d.d.d.
+k.k.k.k.
+d.k.d.k.
+d.k.d.k.
+dd.kdd.k
+d.d.k...
+d.k.k.d.
+d.d.k.k.
+D.......
+K.......
+dkdkd.k.
+d.k.dd.k
+D.K.D.K.
+d.......

@@ -1,0 +1,58 @@
+# title: 關於小熊 簡單
+# bpm: 93
+# lead_in: 4.026
+# audio: ../music/song4_cut.ogg
+// made by auto_chart.py from the drum hits: 8 positions per bar.  d = DON  k = KA  D/K = big (both sticks)  . = rest
+.kk.D.k.
+kdk.d.kd
+d.d.d.kd
+.dk.D.kd
+.kk.d.k.
+kdk.D.kd
+.d..d.kd
+.dk.d.dd
+..k.d...
+.kk.d.kd
+..kk..kd
+.dk.d.kd
+......k.
+.dk.d.k.
+.k.dk.k.
+.dk.d.kd
+..k.....
+.dk.d.kd
+.d....kd
+.dk.D.kd
+k.k.d.k.
+.dk.....
+....d.kd
+..k.D.kd
+..k.d.kd
+.dk.D.kd
+.dk...kd
+.dk.D.k.
+..k.d.kd
+.dk.d.kd
+.ddd....
+.dk.k.k.
+.dk.d.kd
+.dd.D...
+.dd...k.
+.dk.d.k.
+dkk.K.k.
+.dk.k.kd
+....d...
+.d..d.k.
+..k.d.k.
+.dk.d.kd
+.dk....d
+....D..d
+.kk.d.k.
+.d......
+..k.d.k.
+.dk.D.kd
+..k.k.k.
+.dk.D.kk
+.kk...k.
+..kdd.k.
+D.k.d.kd

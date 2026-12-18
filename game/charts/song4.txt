@@ -1,0 +1,58 @@
+# title: 關於小熊 困難
+# bpm: 93
+# lead_in: 4.026
+# audio: ../music/song4_cut.ogg
+// made by auto_chart.py from the drum hits: 16 positions per bar.  d = DON  k = KA  D/K = big (both sticks)  . = rest
+k.k.k...D...k...
+k.d.k...d...k.d.
+d...dd..d.k.k.d.
+..d.k...D...k.d.
+..k.k...d.k.k...
+k.d.k...D...k.d.
+d.d...k.dd..k.d.
+..d.k.k.dk..d.d.
+d...k...d.k.k.d.
+..d.k.d.dk..k.dk
+..k.d.k.d...k.d.
+..d.k...d...k.d.
+d...k.k.d..kk...
+k.d.k...d.k.k.d.
+.kk.k.d.k...k...
+k.d.k..kd...k.d.
+d...k..kd.d.k...
+k.d.k...d..kk.d.
+k.dk....k.k.k.d.
+.kd.k...D...k.d.
+k...k..kd.d.k.k.
+..d.k.k.dk..k.d.
+d.k...d.d...k.d.
+..d.k...D...k.d.
+..k.k...d.d.k.d.
+..d.k...D...k.d.
+..d.k.k.d...k.d.
+..d.k...D...k.d.
+..k.k...d.k.k.d.
+..d.k...d.k.k.d.
+..d.d.d.d..kk.k.
+..d.k.k.k...k.d.
+..d.k..dd.k.k.d.
+.kd.d...D.....d.
+.kd.d.d.d...k...
+..d.k.d.d..kk...
+d.k.k...K...k..k
+k.d.k..kk...k.d.
+k..kk.k.d...d...
+.kd.k.k.d...k...
+kk..k.k.d...k.dk
+..d.k..kd.k.k.d.
+..d.k...k.k.k.d.
+....k...D..kk.d.
+..k.k.k.d...k...
+k.d.k.....k.d...
+dd..k.k.d...k.d.
+..d.k...D...k.d.
+..k.k...k.k.k.d.
+..d.k...D...k.k.
+..k.k.k.d...k.k.
+..d.k.d.d...k...
+D...k...d.k.k.d.

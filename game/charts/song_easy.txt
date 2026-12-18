@@ -1,0 +1,43 @@
+# title: 我不配 簡單
+# bpm: 108
+# lead_in: 2.707
+# audio: ../music/song_cut.ogg
+// made by auto_chart.py from the drum hits: 8 positions per bar.  d = DON  k = KA  D/K = big (both sticks)  . = rest
+..d.K.k.
+.dk...k.
+.dk...k.
+.dk.k.k.
+D.k..d..
+kkk....d
+..d...k.
+.dkk.dk.
+D.d..dk.
+.dd...k.
+..k...k.
+.dk..dkd
+.dk..dk.
+.d....kd
+.dk...k.
+.dkk.dk.
+D.d.....
+........
+..d.....
+........
+..d.....
+..k..dk.
+..d..dk.
+.dk...k.
+.dk..dk.
+.dk...kk
+.dk.kd..
+K.k...k.
+.dd..dk.
+..d..dk.
+D.d..dk.
+.ddd..k.
+..d...k.
+.dk..dkd
+.dk...k.
+.dk...k.
+.dk...k.
+D.kk.dk.

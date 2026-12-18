@@ -1,0 +1,41 @@
+# title: 過程 簡單
+# bpm: 95
+# lead_in: 4.441
+# audio: ../music/song5_cut.ogg
+// made by auto_chart.py from the drum hits: 8 positions per bar.  d = DON  k = KA  D/K = big (both sticks)  . = rest
+d.k.d...
+d.kdd...
+.d..k...
+d.kkk...
+d.d.k...
+d.k.dkk.
+K.k.d...
+.dk.d.k.
+.d..D.k.
+.dk.d..d
+dd..d.k.
+.dk.d.k.
+ddk.d.k.
+ddk.ddk.
+..k.....
+..k.K.k.
+..k.d...
+..kdd.k.
+K.dk....
+.kkk..kk
+..k.k...
+dkk.d.k.
+D.dd..k.
+..d.d.kk
+d.k..d..
+d.d...k.
+K.d.....
+d.k.ddk.
+d.k.dk..
+D.kdk..d
+dk..d...
+ddk.D.k.
+.dd.d.k.
+d.kdd.kd
+..k.d.k.
+D.k.d.k.

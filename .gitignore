@@ -64,3 +64,18 @@ Release/
 *.log
 *.out
 *.synctex.gz
+
+# Python / tools
+venv/
+__pycache__/
+*.pyc
+
+# AirTaiko: game logs, local stick assignment, host test binaries
+game/logs/
+game/sticks.json
+firmware/test/replay
+firmware/test/test_hit_detect
+
+# Music: keep only our own synthesized demo track (songs from elsewhere are copyrighted)
+game/music/*
+!game/music/demo.ogg
