@@ -5,7 +5,7 @@
 ## 執行
 
 ```bash
-cd ~/Desktop/ESLab_project/repo/tools
+cd ~/Desktop/2ESLab/finalproject/tools
 source venv/bin/activate
 pip install pygame            # 只要裝一次
 cd ../game
