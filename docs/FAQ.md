@@ -12,7 +12,7 @@
 
 **Q：用到哪些課堂技術？**
 - RTOS 多工：FreeRTOS（CMSIS-RTOS v2）三個 task，搭配 queue 和 semaphore。
-- 中斷：感測器 data-ready 接 EXTI，USER 鍵也用 EXTI。
+- 中斷：感測器 data-ready 接 EXTI11，BlueNRG 的 IRQ 接 EXTI6。
 - 無線：BLE 自訂 GATT service，用 notify 送打擊、write 調設定。
 - I/O：I2C 讀感測器，UART 輸出，LED，按鍵，GPIO。
 - 計時：DWT cycle counter 記 µs 時間戳。
@@ -66,7 +66,7 @@ BlueNRG 的 SPI／HCI 不能被兩個 task 同時呼叫。全部交給一個 tas
 - 咔一定要真的揮過，轉速超過 300 dps，所以隨便晃不會變咔。
 
 **Q：參數怎麼調出來的？**
-先用 LOG 模式錄原始資料，在電腦上用同一份 C 程式重跑（`replay`），再用遊戲紀錄檢查。演算法有 29 個單元測試，例如斜著打、邊收回邊打、晃動、連打、校正。
+先用 LOG 模式錄原始資料，在電腦上用同一份 C 程式重跑（`replay`），再用遊戲紀錄檢查。演算法有 26 個單元測試，例如斜著打、邊收回邊打、晃動、連打、校正。
 
 ## 個人校準
 

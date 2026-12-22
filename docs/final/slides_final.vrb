@@ -1,0 +1,32 @@
+\frametitle{自動產生譜面（三）：譜面檔格式、怎麼加一首歌}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\sub{譜面檔（純文字）}
+\begin{semiverbatim}\scriptsize
+# title: Demo (120 BPM)
+# bpm: 120
+# lead_in: 3.0
+# audio: ../music/demo.ogg
+d.......
+d.d.d.d.
+d.k.d.k.
+dd.kdd.k
+\end{semiverbatim}
+\begin{itemize}\scriptsize\itemsep0pt
+\item 一行 = 一小節（4 拍），字元平均分配在小節裡：8 個字元就是 8 分音符。
+\item \texttt{d} 咚、\texttt{k} 咔、\texttt{D}/\texttt{K} 大音符、\texttt{.} 休息。
+\item \texttt{lead\_in}：第一小節在音樂裡的秒數。
+\end{itemize}
+\end{column}
+\begin{column}{0.5\textwidth}
+\sub{怎麼加一首新歌}
+\begin{enumerate}\scriptsize
+\item 把音樂放進 \texttt{game/music/}。
+\item 執行：\\ \texttt{python auto\_chart.py music/x.mp3}\\ \texttt{\ \ --title "歌名" --start 1:33}\\ \texttt{\ \ --end 3:46 --level hard}
+\item 程式會：剪出片段並淡入淡出、找 BPM、放音符，寫出 \texttt{charts/x.txt}。
+\item 重開遊戲就會出現在選歌畫面；不滿意可以直接改文字檔。
+\end{enumerate}
+\sub{音符時間怎麼算}
+{\scriptsize 第 $n$ 小節第 $i$ 個字元（共 $m$ 個）的時間 = lead\_in ＋ $(n + i/m) \times 4 \times 60 / \text{BPM}$。}
+\end{column}
+\end{columns}

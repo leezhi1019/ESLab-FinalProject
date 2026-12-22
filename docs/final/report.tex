@@ -127,7 +127,7 @@ TASK\_BLE & Normal & \texttt{hitQueue}（最多等 5~ms） & 立刻 notify；平
 \caption{RTOS 任務設計。只有 TASK\_BLE 操作 BlueNRG，所以不需要 mutex。}
 \end{table}
 
-LSM6DSL 設定為 416~Hz、±16~g、±2000~dps，data-ready 以脈衝模式接到 INT1（EXTI11）。取樣率每 5 秒在 UART 印出一次，實測約 416--420~Hz，三個佇列都沒有丟資料。其他 I/O：USER 鍵（EXTI）切換 LOG 模式，LOG 模式以 115200 baud 送出 19 bytes 的二進位封包（每個樣本一包，含檢查碼），供 \texttt{serial\_logger.py} 錄下原始資料；每次打擊藍色 LED 閃 60~ms；GPIO D8 在「偵測到」到「交給 BLE」之間拉高，可量測處理時間。
+LSM6DSL 設定為 416~Hz、±16~g、±2000~dps，data-ready 以脈衝模式接到 INT1（EXTI11）。取樣率每 5 秒在 UART 印出一次，實測約 416--420~Hz，三個佇列都沒有丟資料。其他 I/O：電腦寫入 CONFIG 的模式欄位可切換到 LOG 模式，LOG 模式以 115200 baud 送出 19 bytes 的二進位封包（每個樣本一包，含檢查碼），供 \texttt{serial\_logger.py} 錄下原始資料；每次打擊藍色 LED 閃 60~ms；GPIO D8 在「偵測到」到「交給 BLE」之間拉高，可量測處理時間。
 
 \subsection{敲擊偵測}
 在空中「敲」的特徵是揮動中突然急停：加速度出現短暫尖峰，同時旋轉快速變慢。演算法（\texttt{hit\_detect.c}，純 C、不依賴 HAL）如下：
@@ -138,7 +138,7 @@ LSM6DSL 設定為 416~Hz、±16~g、±2000~dps，data-ready 以脈衝模式接�
 \item \textbf{分類}（見下節）。
 \item \textbf{防重複}：咚之後 80~ms 內不觸發（回彈）；咔之後 40~ms 就允許咚（咔常是咚的預備動作）；咔之後 600~ms 內方向相反的咔是「手收回來」，不算。
 \end{enumerate}
-演算法可以在電腦上用錄下的資料重跑（\texttt{replay}），並有 29 個合成資料的單元測試（例如斜著打、邊收回邊打、晃動、收回、連打、校正）。
+演算法可以在電腦上用錄下的資料重跑（\texttt{replay}），並有 26 個合成資料的單元測試（例如斜著打、邊收回邊打、晃動、收回、連打、校正）。
 
 \subsection{咚咔分類的演進}
 咚是往下打，旋轉軸是水平的（像點頭）；咔是往側邊打，旋轉軸接近垂直（像搖頭）。實作時遇到的問題都是從遊戲紀錄裡找出來的，共五個版本：
@@ -281,7 +281,7 @@ v5 + 個人校準 & 4808 & \textbf{92.9\%} & 94.2\% & 91.5\% \\
 \faqq{用到哪些課堂技術？}
 \begin{itemize}[nosep,leftmargin=2em]
 \item RTOS 多工：FreeRTOS（CMSIS-RTOS v2）三個 task，搭配 queue 和 semaphore。
-\item 中斷：感測器 data-ready 接 EXTI，USER 鍵也用 EXTI。
+\item 中斷：感測器 data-ready 接 EXTI11，BlueNRG 的 IRQ 接 EXTI6。
 \item 無線：BLE 自訂 GATT service，用 notify 送打擊、write 調設定。
 \item I/O：I2C 讀感測器，UART 輸出，LED，按鍵，GPIO。
 \item 計時：DWT cycle counter 記 $\mu$s 時間戳。
@@ -342,7 +342,7 @@ BlueNRG 的 SPI／HCI 不能被兩個 task 同時呼叫。全部交給一個 tas
 \end{itemize}
 
 \faqq{參數怎麼調出來的？}
-先用 LOG 模式錄原始資料，在電腦上用同一份 C 程式重跑（\texttt{replay}），再用遊戲紀錄檢查。演算法有 29 個單元測試，例如斜著打、邊收回邊打、晃動、連打、校正。
+先用 LOG 模式錄原始資料，在電腦上用同一份 C 程式重跑（\texttt{replay}），再用遊戲紀錄檢查。演算法有 26 個單元測試，例如斜著打、邊收回邊打、晃動、連打、校正。
 
 \subsection{個人校準}
 
