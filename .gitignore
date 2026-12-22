@@ -80,3 +80,10 @@ firmware/test/test_hit_detect
 game/music/*
 !game/music/demo.ogg
 .DS_Store
+*.vrb
+*.aux
+*.log
+*.nav
+*.snm
+*.toc
+*.out
