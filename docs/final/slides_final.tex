@@ -55,9 +55,9 @@
 \setbeamertemplate{enumerate items}{\color{taikored}\insertenumlabel.}
 \setlength{\leftmargini}{1.2em}
 
+\newcommand{\Q}[1]{\par\smallskip\noindent{\color{taikored}\textbf{Q：}}\textbf{#1}\par\nopagebreak\noindent}
 \begin{document}
 
-% ================================================================= 1 title
 {\setbeamertemplate{footline}{}
 \begin{frame}
 \vfill
@@ -70,187 +70,62 @@
 \vfill
 \end{frame}}
 
-% ================================================================= 2 outline
-\begin{frame}{大綱}
+\begin{frame}{動機與目標}
 \begin{columns}[T]
-\begin{column}{0.48\textwidth}
-\begin{enumerate}\small
-\item 名詞小辭典（後面會用到的詞）
-\item 動機、目標、成品、怎麼玩
-\item 硬體與系統架構；板子和電腦各負責什麼
-\item 課程技術怎麼用在專題；程式碼地圖
-\item 韌體：FreeRTOS 三個 task、中斷、時間戳
-\item 敲擊偵測：重力、尖峰、急停、咚咔分類、防誤觸
-\item 五個版本怎麼一步步改進
-\end{enumerate}
-\end{column}
-\begin{column}{0.48\textwidth}
-\begin{enumerate}\small\setcounter{enumi}{7}
-\item 個人校準（每首歌前 10 下）
-\item BLE 通訊與時鐘同步
-\item 遊戲：打擊怎麼對到音符、判定規則、左右手
-\item 從音樂自動產生譜面
-\item 驗證方法與成果數據
-\item 我們走過的路：提案 vs 最後
-\item 困難、心得、未來；Demo
-\end{enumerate}
-\end{column}
-\end{columns}
-\vspace{0.6em}
-{\small\color{quiet} 每個主題都附上簡化過的程式碼。所有數字都來自 143 場實際遊戲紀錄（11/19–12/17，13090 下打擊），由 \texttt{tools/analyze\_logs.py} 自動計算。最後附「備用 Q\&A」。}
-\end{frame}
-
-% ================================================================= glossary 1
-\begin{frame}{名詞小辭典（一）：硬體與韌體}
-\fontsize{6.6}{7.9}\selectfont\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}l Y@{}}
-\toprule
-\textbf{名詞} & \textbf{意思（在我們專題裡）} \\
-\midrule
-IMU、LSM6DSL & 慣性量測單元。板子上的 LSM6DSL 同時量\textbf{加速度}（3 軸）和\textbf{角速度}（3 軸，陀螺儀），所以叫 6 軸 \\
-g、mg & 重力加速度單位，1 g = 1000 mg $\approx$ 9.8 m/s$^2$。靜止時加速度計量到 1 g（就是重力） \\
-dps & degrees per second，角速度單位，每秒轉幾度。快速揮動可以超過 1000 dps \\
-取樣率 416 Hz & 每秒量 416 次，每 2.4 ms 一筆 \\
-RTOS、FreeRTOS & 即時作業系統。讓程式分成好幾個 \textbf{task} 同時跑，依\textbf{優先權}決定誰先執行 \\
-Task & 一個獨立執行的函式（有自己的 stack），像一個小程式；我們有 SENSOR、DSP、BLE 三個 \\
-Queue（佇列） & task 之間傳資料的管道，先進先出；放不下會計數，不會亂掉 \\
-Semaphore（號誌） & 用來「叫醒」等待中的 task；中斷 release，task acquire \\
-中斷、ISR、EXTI & 硬體事件（例如感測器資料好了）讓 CPU 立刻跳去執行一小段程式（ISR）。EXTI 是 GPIO 腳位的外部中斷 \\
-NVIC 優先權 & 中斷的優先順序。FreeRTOS 規定數字 $\geq$ 5 的中斷才能呼叫 RTOS 函式 \\
-DWT CYCCNT & CPU 內建的計數器，每個 clock 加 1；80 MHz 時除以 80 就是 µs \\
-I2C、SPI、UART & 三種晶片之間的通訊方式：感測器用 I2C、BLE 晶片用 SPI、電腦序列埠用 UART \\
-燒錄 & 把編譯好的韌體寫進板子的 flash（用 STM32CubeIDE 經 ST-LINK） \\
-\bottomrule
-\end{tabularx}
-\end{frame}
-
-% ================================================================= glossary 2
-\begin{frame}{名詞小辭典（二）：BLE、遊戲、訊號處理}
-\fontsize{6.6}{7.9}\selectfont\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}l Y@{}}
-\toprule
-\textbf{名詞} & \textbf{意思（在我們專題裡）} \\
-\midrule
-BLE & Bluetooth Low Energy，低功耗藍牙。板子是 \textbf{peripheral}（被連的那一方），Mac 是 \textbf{central}（主動連的） \\
-廣播（advertising） & 板子一直對外喊「我是 TAIKO-L」，讓電腦搜尋得到 \\
-GATT、service、characteristic & BLE 的資料組織方式：一個 service 底下有好幾個 characteristic（像變數）；我們有 HIT 和 CONFIG 兩個 \\
-Notify / Write & Notify：板子主動推資料給電腦（打擊）。Write：電腦寫資料給板子（設定、校正） \\
-Connection interval & BLE 連線後，雙方每隔固定時間（約 15 ms）才交換一次資料，所以封包會等 \\
-抖動（jitter） & 每個封包延遲不一樣的程度 \\
-時鐘同步 & 把板子的時間換算成電腦的時間（後面會講） \\
-cos、內積 & 兩個方向的夾角：$|\cos|$ = 1 平行、0 垂直。用來判斷旋轉軸是水平還是垂直 \\
-中位數 & 排序後中間那個值；比平均值不怕極端值 \\
-BPM & Beats per minute，每分鐘幾拍。120 BPM = 每拍 0.5 秒 \\
-STFT & 短時傅立葉轉換：把聲音切成很多小段，每段算頻譜，得到「時間 × 頻率」的圖 \\
-HPSS & 把聲音分成「持續的聲音」（人聲、樂器）和「打擊聲」（鼓）的方法 \\
-自相關、梳狀濾波 & 找週期（BPM）的方法：訊號和自己錯開一段時間後還很像，那段時間就是週期 \\
-bleak、pygame & Python 套件：bleak 做 BLE 連線，pygame 做遊戲畫面和聲音 \\
-\bottomrule
-\end{tabularx}
-\end{frame}
-
-
-% ================================================================= 3 motivation
-\begin{frame}{動機}
-\begin{itemize}\small
-\item \textbf{太鼓之達人}要買實體鼓或用按鍵，我們想做「拿著板子在空中揮」就能玩的版本。
-\item 歷屆作品有「空氣爵士鼓」：打到就發出聲音，但\textbf{沒有對錯}，也\textbf{不分打法}。
-\item 節奏遊戲是很好的嵌入式題目，因為它同時要求：
-  \begin{itemize}\footnotesize
-  \item \textbf{即時}：敲下去到判定，誤差要遠小於「良」的 ±50 ms。
-  \item \textbf{準確}：同一支鼓棒要分出兩種打法，打錯就扣分，玩家馬上感覺得到。
-  \item \textbf{無線}：鼓棒不能拖線，BLE 的延遲又不穩定，要想辦法讓它不影響判定。
+\begin{column}{0.42\textwidth}
+\sub{動機}
+\begin{itemize}\scriptsize
+\item 太鼓之達人要實體鼓；我們想\textbf{拿著板子在空中揮}就能玩。
+\item 歷屆「空氣爵士鼓」打到就響，\textbf{沒有對錯、不分打法}。
+\item 節奏遊戲同時考驗嵌入式系統的三件事：
+  \begin{itemize}\scriptsize
+  \item \textbf{即時}：誤差要遠小於「良」的 ±50 ms
+  \item \textbf{準確}：同一支鼓棒分出\don（往下）和\ka（往側邊）
+  \item \textbf{無線}：BLE 延遲不穩，不能影響判定
   \end{itemize}
-\item 剛好用到課堂的 RTOS、中斷、BLE、I2C、計時，全部整合成一個完整產品。
+\item 剛好整合課堂的 RTOS、中斷、BLE、I2C、計時。
 \end{itemize}
-\end{frame}
-
-% ================================================================= 4 goals
-\begin{frame}{目標與達成情況}
-\footnotesize
-\begin{tabularx}{\textwidth}{@{}l Y l@{}}
+\end{column}
+\begin{column}{0.56\textwidth}
+\sub{目標與結果}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
 \toprule
-\textbf{項目} & \textbf{目標} & \textbf{結果} \\
+\textbf{目標} & \textbf{結果} \\
 \midrule
-敲擊偵測 & 在板子上即時偵測「空中急停」，每一下只算一次 & 已完成 \\
-咚咔分類 & 往下打 = \don、往側邊打 = \ka，準確率 $>$ 90\% & \textbf{92.9\%} \\
-時間準確度 & 誤差遠小於「良」的 ±50 ms & 中位數 \textbf{+4 ms}，88\% 在 ±50 ms 內 \\
-無線 & 兩支鼓棒同時用 BLE 連到電腦，延遲抖動不影響判定 & 抖動 95\% $<$ 12.5 ms，不影響 \\
-遊戲 & 自製遊戲：選歌、捲動音符、判定、計分、結果畫面 & 6 首、兩種難度 \\
-譜面 & 從音樂檔自動產生譜面 & \texttt{auto\_chart.py} \\
-部署 & 開機自動廣播，雙擊一個檔案就能玩 & \texttt{AirTaiko.command} \\
+板上即時偵測空中敲擊，每下只算一次 & 完成 \\
+咚咔分類準確率 $>$ 90\% & \textbf{92.9\%} \\
+時間誤差遠小於 ±50 ms & 中位數 \textbf{+4 ms}，88\% 在 ±50 ms 內 \\
+兩支同時 BLE 連線，延遲不影響判定 & 抖動 95\% $<$ 12.5 ms，不影響 \\
+自製遊戲、自動產生譜面 & 6 首 × 簡單／困難 \\
+開機即用 & 雙擊 \texttt{AirTaiko.command} \\
 \bottomrule
 \end{tabularx}
-\end{frame}
-
-% ================================================================= 5 product
-\begin{frame}{成品}
-\begin{columns}[c]
-\begin{column}{0.62\textwidth}
-\includegraphics[width=\linewidth]{ui_play.png}\par\vspace{0.3em}
-{\scriptsize\color{quiet} 遊戲畫面：音符由右往左捲動，到左邊圓圈時打；左邊的鼓顯示剛剛是哪支鼓棒、打了\don 還是\ka；右下是最近 30 下的時間誤差。}
-\end{column}
-\begin{column}{0.36\textwidth}
-\includegraphics[width=\linewidth]{ui_calibration.png}\par\vspace{0.2em}
-{\scriptsize\color{quiet} 每首歌前的校準畫面。}
-\vspace{0.5em}
-\begin{itemize}\scriptsize
-\item 紅色音符 = \don（往下打）
-\item 藍色音符 = \ka（往側邊打）
-\item 大音符 = 兩支一起打
-\item Demo ＋ 5 首歌，簡單／困難
-\end{itemize}
 \end{column}
 \end{columns}
 \end{frame}
 
-% ================================================================= 6 how to play
-\begin{frame}{玩一次的流程}
-\begin{center}
-\resizebox{\textwidth}{!}{%
-\begin{tikzpicture}[font=\small,
-  st/.style={draw, rounded corners=3pt, minimum width=2.3cm, minimum height=1.25cm, align=center, fill=white, text width=2.2cm},
-  arr/.style={-{Stealth[length=2mm]}, thick}]
-\node[st] (a) {\textbf{1 開機}\\{\scriptsize 兩塊板子接行動電源，自動 BLE 廣播}};
-\node[st, right=0.45cm of a] (b) {\textbf{2 啟動}\\{\scriptsize 雙擊 AirTaiko.command，自動找到並連線}};
-\node[st, right=0.45cm of b] (c) {\textbf{3 選歌}\\{\scriptsize 滑鼠點歌、選難度，按空白鍵}};
-\node[st, right=0.45cm of c] (d) {\textbf{4 校準}\\{\scriptsize 靜止 3 秒；每支各打 5 下\don、5 下\ka}};
-\node[st, right=0.45cm of d] (e) {\textbf{5 遊戲}\\{\scriptsize 音樂開始，跟著音符打}};
-\node[st, right=0.45cm of e] (f) {\textbf{6 結果}\\{\scriptsize 分數、良可不可、準確率}};
-\foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[arr] (\x) -- (\y);
-\end{tikzpicture}}
-\end{center}
-\vspace{0.6em}
-\begin{itemize}\footnotesize
-\item 第一次連線時，遊戲依 BLE 位址分配左右手並記在 \texttt{sticks.json}；拿反了按 \textbf{S} 對調。
-\item 校準每首歌前都做一次，大約 15 秒：這是讓準確率從 84\% 提升到 93\% 的關鍵（後面會講）。
-\item 遊戲中所有打擊都寫進紀錄檔（\texttt{game/logs/}），之後拿來分析和改進。
-\end{itemize}
+\begin{frame}{成品與玩法}
+\begin{columns}[T]
+\begin{column}{0.56\textwidth}
+\includegraphics[width=\linewidth]{ui_play.png}\par\vspace{0.2em}
+{\scriptsize\color{quiet} 音符由右往左捲，到左邊圓圈時打。紅 = \don（往下打）、藍 = \ka（往側邊打）、大音符 = 兩支一起打。左邊的鼓顯示剛剛哪支鼓棒打了什麼；右下是最近 30 下的時間誤差。}
+\end{column}
+\begin{column}{0.42\textwidth}
+\sub{玩一次的流程}
+\begin{enumerate}\scriptsize
+\item \textbf{開機}：兩塊板子接行動電源，自動 BLE 廣播。
+\item \textbf{啟動}：Mac 雙擊 \texttt{AirTaiko.command}，自動連線；第一次依 BLE 位址分配左右手，拿反按 S。
+\item \textbf{選歌}：滑鼠點歌與難度，按空白鍵。
+\item \textbf{校準}：靜止 3 秒，每支各打 5 下\don、5 下\ka（約 15 秒）。
+\item \textbf{遊戲}：音樂開始，跟著打。
+\item \textbf{結果}：分數、良／可／不可、準確率。
+\end{enumerate}
+{\scriptsize\color{quiet} 每一下都寫進紀錄檔，後面的分析和改進都靠它。}
+\end{column}
+\end{columns}
 \end{frame}
 
-% ================================================================= 7 hardware
-\begin{frame}{硬體：B-L475E-IOT01A（每支鼓棒一塊）}
-\scriptsize
-\begin{tabularx}{\textwidth}{@{}l l Y@{}}
-\toprule
-\textbf{元件} & \textbf{介面} & \textbf{在專題裡的用途} \\
-\midrule
-STM32L475VG & — & Cortex-M4F，80 MHz（MSI 4 MHz 經 PLL），跑 FreeRTOS 和偵測演算法 \\
-LSM6DSL & I2C2，400 kHz & 6 軸 IMU：加速度 ±16 g、角速度 ±2000 dps，416 Hz 取樣；INT1 接 PD11 產生 data-ready 中斷 \\
-BlueNRG-MS & SPI3 ＋ EXTI6 & BLE 4.1 晶片，跑我們自訂的 GATT service，把打擊事件 notify 給電腦；有事件時用 IRQ 腳位通知 MCU \\
-ST-LINK & USB（CN7） & 燒錄、除錯、虛擬序列埠（UART 115200）印狀態和原始資料 \\
-LED、GPIO & GPIO & 每打一下藍色 LED 亮 60 ms；D8 腳位在「偵測到→交給 BLE」期間拉高，可量處理時間 \\
-\bottomrule
-\end{tabularx}
-\par\vspace{0.3em}
-\begin{itemize}\scriptsize
-\item 供電：行動電源接 CN9（USB OTG），JP4 跳到 5–6，就能脫離電腦、拿在手上揮。
-\item 兩塊板子燒\textbf{同一份}韌體；左右手不寫死在板子上，由電腦決定。LOG／GAME 模式由電腦寫 CONFIG 切換。
-\item 沒有加任何外接電路，全部用板上的元件。
-\end{itemize}
-\end{frame}
-
-% ================================================================= 8 architecture
 \begin{frame}{系統架構}
 \begin{center}
 \resizebox{0.95\textwidth}{!}{%
@@ -283,14 +158,12 @@ LED、GPIO & GPIO & 每打一下藍色 LED 亮 60 ms；D8 腳位在「偵測到�
 \end{tikzpicture}}
 \end{center}
 \vspace{-0.6em}
-\begin{itemize}\footnotesize
-\item \textbf{板子}負責即時的部分：取樣、偵測「有沒有敲」、記時間戳、先分一次咚咔。
-\item \textbf{電腦}負責需要常改的部分：依個人校準重新分咚咔、判定、畫面、音樂。
-\item BLE 上只傳\textbf{打擊事件}（每下 19 bytes），不傳原始資料，所以頻寬和耗電都很小。
+\begin{itemize}\scriptsize
+\item \textbf{每支鼓棒}：B-L475E-IOT01A 一塊 —— STM32L475（Cortex-M4F，80 MHz）、LSM6DSL 6 軸 IMU（I2C 400 kHz）、BlueNRG-MS BLE（SPI）；行動電源供電，沒有外接電路，兩塊燒同一份韌體。
+\item BLE 只傳\textbf{打擊事件}（每下 19 bytes），不傳原始資料。
 \end{itemize}
 \end{frame}
 
-% ================================================================= who decides what
 \begin{frame}{誰負責什麼：板子 vs 電腦}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}l c c Y@{}}
@@ -313,8 +186,6 @@ LED、GPIO & GPIO & 每打一下藍色 LED 亮 60 ms；D8 腳位在「偵測到�
 {\footnotesize \textbf{一句話}：板子判斷「\textbf{有沒有敲、什麼時候敲}」，電腦判斷「\textbf{敲的是咚還是咔、打得準不準}」。}
 \end{frame}
 
-
-% ================================================================= 9 journey
 \begin{frame}{一次敲擊的完整旅程}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}r l Y@{}}
@@ -336,265 +207,107 @@ LED、GPIO & GPIO & 每打一下藍色 LED 亮 60 ms；D8 腳位在「偵測到�
 {\footnotesize 第 3 步記下的時間一路跟著這一下走到電腦，所以後面任何一步慢一點，都不會改變判定的時間。}
 \end{frame}
 
-% ================================================================= course tech 1
-\begin{frame}{課程技術怎麼用在專題（一）}
+\begin{frame}{課程技術怎麼用在專題}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}l l Y@{}}
 \toprule
 \textbf{課程技術} & \textbf{來自} & \textbf{我們怎麼用（程式在哪）} \\
 \midrule
-\textbf{RTOS 多工} & HW1 & FreeRTOS（CMSIS-RTOS2 介面）：\texttt{osThreadNew} 建三個 task，優先權 High／AboveNormal／Normal；取樣、偵測、BLE 互不拖累。\texttt{main.c} 的 \texttt{StartTaskSensor / StartTaskDSP / StartTaskBLE} \\
-\textbf{Task 間通訊} & HW1 & \texttt{osMessageQueueNew}：sampleQueue（32 筆樣本）、hitQueue（16 筆打擊）；\texttt{osSemaphoreNew}：中斷叫醒取樣 task \\
-\textbf{中斷} & HW6 & LSM6DSL data-ready → PD11 → EXTI15\_10（優先權 5），在 \texttt{HAL\_GPIO\_EXTI\_Callback} 裡記時間、release semaphore；BlueNRG 的 IRQ 走 EXTI6 \\
-\textbf{計時與量測} & HW5 & DWT cycle counter 當 µs 時鐘；每 5 秒在 UART 印實際取樣率；D8 腳位在「偵測到→交給 BLE」期間拉高，可用示波器量處理時間 \\
-\textbf{感測器讀取} & HW2/HW6 & I2C2 400 kHz 讀 LSM6DSL（\texttt{imu\_lsm6dsl.c}）：設定 416 Hz、±16 g、±2000 dps、data-ready 接 INT1 \\
+\textbf{RTOS 多工} & HW1 & FreeRTOS 三個 task（取樣 High、偵測 AboveNormal、BLE Normal），互不拖累（\texttt{main.c}） \\
+\textbf{Task 間通訊} & HW1 & 兩個 queue（樣本 32 筆、打擊 16 筆）＋ 一個 semaphore（中斷叫醒取樣 task） \\
+\textbf{中斷} & HW6 & 感測器 data-ready → EXTI → 記時間戳、叫醒取樣；BlueNRG 事件也用中斷通知 \\
+\textbf{計時} & HW5 & DWT cycle counter 當 µs 時鐘；每 5 秒印實際取樣率；D8 腳位可量處理時間 \\
+\textbf{感測器} & HW2/6 & I2C 讀 LSM6DSL：416 Hz、±16 g、±2000 dps（\texttt{imu\_lsm6dsl.c}） \\
+\textbf{BLE} & HW4 & 板子是 GATT server：HIT 用 notify 送打擊、CONFIG 用 write 收設定與校正指令（\texttt{gatt\_db.c}）；電腦用 bleak 連線 \\
+\textbf{UART、GPIO} & HW1 & UART 印狀態、LOG 模式送原始資料給電腦錄；LED 每下亮 60 ms \\
 \bottomrule
 \end{tabularx}
+\par\vspace{0.5em}
+{\footnotesize 一句話：\textbf{RTOS} = 三個 task ＋ queue ＋ semaphore；\textbf{中斷} = 感測器資料好了叫醒取樣；\textbf{BLE} = 打擊用 notify、校正用 write。}
 \end{frame}
 
-% ================================================================= course tech 2
-\begin{frame}{課程技術怎麼用在專題（二）}
+\begin{frame}{韌體：三個 task、中斷、時間戳}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}l l Y@{}}
 \toprule
-\textbf{課程技術} & \textbf{來自} & \textbf{我們怎麼用（程式在哪）} \\
+\textbf{Task} & \textbf{優先權} & \textbf{工作} \\
 \midrule
-\textbf{BLE GATT server} & HW4 & 從 HW4 的 SensorDemo 改成自訂 service（\texttt{gatt\_db.c}）：HIT 用 notify 送打擊、CONFIG 用 write 收設定和校正指令；\texttt{app\_bluenrg\_ms.c} 處理連線與寫入事件 \\
-\textbf{BLE central} & HW4 & 電腦端用 bleak（\texttt{tools/ble\_monitor.py}）：搜尋 TAIKO-* 板子、連線、訂閱 notify、寫 CONFIG \\
-\textbf{UART} & HW1 & 115200 baud 印狀態；LOG 模式下每筆原始資料用 19 bytes 二進位封包送出（含檢查碼），\texttt{tools/serial\_logger.py} 錄下來 \\
-\textbf{GPIO} & HW1 & 藍色 LED 每下亮 60 ms；啟動時讀 USER 鍵（舊的左右手作法） \\
-\textbf{訊號處理} & — & 扣重力（一階低通）、峰值偵測、向量內積求夾角；全部整數運算，每筆約 100 cycle \\
+TASK\_SENSOR & High & 等中斷的 semaphore → I2C 讀感測器（約 0.35 ms）→ 放進 sampleQueue \\
+TASK\_DSP & AboveNormal & 每筆跑偵測 \texttt{HitDetect\_Process()}；處理校正指令；打擊放進 hitQueue \\
+TASK\_BLE & Normal & 唯一碰 BlueNRG 的 task：廣播、連線、把打擊 notify 出去 \\
 \bottomrule
 \end{tabularx}
-\par\vspace{0.5em}
-{\footnotesize 被問「哪裡用到 RTOS／中斷／BLE」時：\textbf{RTOS} = 三個 task ＋ queue ＋ semaphore；\textbf{中斷} = 感測器 data-ready 叫醒取樣；\textbf{BLE} = 打擊用 notify、校正用 write。}
-\end{frame}
-
-% ================================================================= code map
-\begin{frame}{程式碼地圖（GitHub repo 裡的檔案）}
+\par\vspace{0.4em}
 \begin{columns}[T]
 \begin{column}{0.5\textwidth}
-\sub{\texttt{firmware/AirTaiko/}（板子，C）}
-\begin{itemize}\scriptsize\itemsep0pt
-\item \texttt{Core/Src/main.c}：初始化、三個 task、中斷 callback
-\item \texttt{Core/Src/hit\_detect.c}：\textbf{偵測演算法}（全部在這裡）
-\item \texttt{Core/Src/imu\_lsm6dsl.c}：I2C 設定與讀取感測器
-\item \texttt{Core/Inc/taiko\_app.h}：門檻預設值、資料結構
-\item \texttt{BlueNRG\_MS/App/gatt\_db.c}：GATT service、封包格式
-\item \texttt{BlueNRG\_MS/App/app\_bluenrg\_ms.c}：BLE 初始化、連線、CONFIG 寫入
-\end{itemize}
-\sub{\texttt{firmware/test/}}
-\begin{itemize}\scriptsize\itemsep0pt
-\item \texttt{test\_hit\_detect.c}：26 個單元測試；\texttt{replay.c}：重跑錄下的資料
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\sub{\texttt{game/}（電腦，Python）}
-\begin{itemize}\scriptsize\itemsep0pt
-\item \texttt{taiko\_game.py}：遊戲主程式（畫面、流程、校準、BLE 執行緒）
-\item \texttt{judge.py}：判定 良／可／不可、計分
-\item \texttt{player\_model.py}：個人校準（最近中心法）
-\item \texttt{chart.py}：讀譜面檔
-\item \texttt{auto\_chart.py}：從音樂自動產生譜面
-\item \texttt{charts/}：譜面檔；\texttt{music/}：音樂（只有 demo.ogg 在 repo）
-\end{itemize}
-\sub{\texttt{tools/}}
-\begin{itemize}\scriptsize\itemsep0pt
-\item \texttt{ble\_monitor.py}：BLE 連線、時鐘同步
-\item \texttt{analyze\_logs.py}：從遊戲紀錄產生全部圖表
-\item \texttt{serial\_logger.py}：錄 LOG 模式原始資料
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-
-% ================================================================= 10 rtos
-\begin{frame}{韌體：FreeRTOS 三個 task}
-\scriptsize
-\begin{tabularx}{\textwidth}{@{}l l l Y@{}}
-\toprule
-\textbf{Task} & \textbf{優先權} & \textbf{Stack} & \textbf{工作} \\
-\midrule
-TASK\_SENSOR & High & 2 KB & 等 data-ready semaphore（逾時 100 ms 會重新讀一次並印警告）→ I2C 讀感測器 → 放進 sampleQueue \\
-TASK\_DSP & AboveNormal & 4 KB & 從 sampleQueue 拿資料跑 \texttt{HitDetect\_Process()}；處理遊戲送來的校正指令；打擊放進 hitQueue \\
-TASK\_BLE & Normal & 4 KB & 初始化 BlueNRG、廣播、處理連線事件；從 hitQueue 拿打擊送 notify \\
-\bottomrule
-\end{tabularx}
-\par\vspace{0.5em}
-\begin{columns}[T]
-\begin{column}{0.5\textwidth}
-\sub{為什麼這樣分}
+\sub{為什麼這樣排}
 \begin{itemize}\scriptsize
-\item 取樣最急：晚了就會漏資料，所以最高。
-\item 偵測次之：每筆約 100 個 cycle 的整數運算。
-\item BLE 最慢也最不穩定（要等 SPI、等連線事件），放最低，卡住時不會拖到取樣和偵測。
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\sub{Task 之間的溝通}
-\begin{itemize}\scriptsize
-\item \texttt{drdySem}：binary semaphore，ISR → SENSOR。
-\item \texttt{sampleQueue}：32 筆（約 77 ms 的資料）。
-\item \texttt{hitQueue}：16 筆打擊。
+\item 取樣晚了會漏資料 → 最高。
+\item 偵測每筆約 100 cycle 的整數運算 → 第二。
+\item BLE 要等 SPI、等連線事件，最不穩定 → 最低，卡住也不拖到取樣。
 \item 只有 TASK\_BLE 碰 BlueNRG，不需要 mutex。
 \end{itemize}
 \end{column}
+\begin{column}{0.48\textwidth}
+\sub{中斷與時間戳}
+\begin{itemize}\scriptsize
+\item 感測器 INT1 → PD11 → EXTI15\_10（優先權 5，$\geq$ 5 才能在 ISR 呼叫 RTOS）。
+\item ISR 只做兩件事：讀 DWT 計數器（時間）、release semaphore。
+\item DWT 每個 clock 加 1，80 MHz 除以 80 = µs。
+\item 為什麼不用 polling：task 可以睡覺，時間戳在中斷當下記最準。
+\end{itemize}
+\end{column}
 \end{columns}
 \end{frame}
 
-% ----------------------------------------------------------------- code
-\begin{frame}[fragile]{程式碼：偵測 task 與 BLE task（main.c）}
+\begin{frame}[fragile]{程式碼：中斷與三個 task（main.c，簡化）}
 \begin{columns}[T]
-\begin{column}{0.60\textwidth}
+\begin{column}{0.49\textwidth}
 \begin{lstlisting}[style=c]
-/* TASK_DSP (osPriorityAboveNormal) */
-for (;;) {
-  osMessageQueueGet(sampleQueue, &s, NULL, osWaitForever);
-  if (taiko_calib_req != calib_req) {   /* game wrote 0xCA */
-    calib_req = taiko_calib_req;
-    HitDetect_Calibrate(&det);          /* learn "up" again */
+/* ISR: sensor data ready, 416 Hz */
+void HAL_GPIO_EXTI_Callback(uint16_t pin) {
+  if (pin == LSM6DSL_INT1_EXTI11_Pin) {
+    drdy_cycles = DWT->CYCCNT;    /* time NOW */
+    osSemaphoreRelease(drdySem);  /* wake up  */
   }
-  if (HitDetect_Process(&det, s.t_us, s.ax, s.ay, s.az,
-                        s.gx, s.gy, s.gz, &r)) {
-    LED_ON();                           /* 60 ms */
-    hit.t_us = r.t_us;  hit.type = r.type;  hit.seq = ++seq;
-    /* ... peak_mg, axis / swing / spike features ... */
+}
+/* TASK_SENSOR (High) */
+for (;;) {
+  osSemaphoreAcquire(drdySem, 100);   /* sleep */
+  s.t_us = drdy_cycles / 80;          /* -> us */
+  IMU_Read(&s.ax, &s.ay, &s.az,       /* I2C   */
+           &s.gx, &s.gy, &s.gz);
+  osMessageQueuePut(sampleQueue, &s, 0, 0);
+}
+\end{lstlisting}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{lstlisting}[style=c]
+/* TASK_DSP (AboveNormal) */
+for (;;) {
+  osMessageQueueGet(sampleQueue, &s, NULL,
+                    osWaitForever);
+  if (calibration_requested)          /* 0xCA */
+    HitDetect_Calibrate(&det);
+  if (HitDetect_Process(&det, s.t_us, s.ax,
+        s.ay, s.az, s.gx, s.gy, s.gz, &r)) {
+    LED_ON();                         /* 60 ms */
     osMessageQueuePut(hitQueue, &hit, 0, 0);
   }
 }
-/* TASK_BLE (osPriorityNormal): only task that uses BlueNRG */
+/* TASK_BLE (Normal) */
 for (;;) {
-  while (osMessageQueueGet(hitQueue, &hit, NULL, 5) == osOK)
-    if (connected)
-      Hit_Update(stick_id, hit.type, hit.peak_mg, hit.t_us,
-                 hit.seq, ...);         /* = BLE notify */
-  MX_BlueNRG_MS_Process();              /* advertising, events */
+  while (osMessageQueueGet(hitQueue, &hit,
+                           NULL, 5) == osOK)
+    Hit_Update(...);                  /* notify */
+  MX_BlueNRG_MS_Process();            /* events */
 }
 \end{lstlisting}
 \end{column}
-\begin{column}{0.38\textwidth}
-\footnotesize
-\sub{TASK\_DSP}
-\begin{itemize}\scriptsize
-\item 從 queue 拿一筆樣本（沒有就睡）。
-\item 遊戲寫了校正指令？就呼叫 \texttt{HitDetect\_Calibrate}。
-\item 每一筆都丟進 \texttt{HitDetect\_Process}，回傳 1 代表偵測到一下。
-\item 偵測到：亮 LED、填好打擊資料、放進 hitQueue。
-\end{itemize}
-\sub{TASK\_BLE}
-\begin{itemize}\scriptsize
-\item 最多等 5 ms 拿打擊，一拿到馬上送（\texttt{Hit\_Update} 會更新 characteristic 並 notify）。
-\item 沒有打擊時處理 BLE 事件（廣播、連線、收 CONFIG）。
-\end{itemize}
-\end{column}
 \end{columns}
+{\scriptsize\color{quiet} 左：中斷只記時間、叫醒 task；取樣 task 讀 I2C 後放進 queue。右：偵測 task 每筆跑偵測，偵測到就交給 BLE task 送出。}
 \end{frame}
 
-
-% ================================================================= 11 interrupt & timestamps
-\begin{frame}{中斷與時間戳}
-\begin{columns}[T]
-\begin{column}{0.52\textwidth}
-\sub{data-ready 中斷}
-\begin{itemize}\footnotesize
-\item LSM6DSL 的 INT1 → PD11 → EXTI15\_10，NVIC 優先權 5（數字 $\geq$ 5 才能在 ISR 裡呼叫 RTOS 函式）。
-\item ISR 裡只做兩件事：\\
-  \texttt{drdy\_cycles = DWT->CYCCNT;}\\
-  \texttt{osSemaphoreRelease(drdySem);}
-\item 如果上一筆還沒被讀走，release 會失敗，計數 \texttt{drdy\_overruns}，用來檢查有沒有漏。
-\item 為什麼不用 polling：取樣 task 平常可以睡覺，資料一來馬上醒；時間戳在中斷當下記，最準。
-\end{itemize}
-\end{column}
-\begin{column}{0.46\textwidth}
-\sub{DWT 計時}
-\begin{itemize}\footnotesize
-\item DWT 是 Cortex-M 內建的 cycle counter，每個 CPU clock 加 1。
-\item 80 MHz $\Rightarrow$ 除以 80 就是 µs，解析度 12.5 ns。
-\item 時間戳用 32 位元 µs，約 71.6 分鐘繞一圈，電腦端會處理繞回。
-\item 打擊時間取\textbf{加速度峰值那一筆}的時間戳，不是確認打擊的時間。
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ----------------------------------------------------------------- code
-\begin{frame}[fragile]{程式碼：中斷與取樣 task（main.c）}
-\begin{columns}[T]
-\begin{column}{0.60\textwidth}
-\begin{lstlisting}[style=c]
-/* ISR: LSM6DSL data ready (416 Hz), EXTI line 11 */
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
-{
-  if (GPIO_Pin == LSM6DSL_INT1_EXTI11_Pin) {
-    drdy_cycles = DWT->CYCCNT;          /* time stamp NOW */
-    if (osSemaphoreRelease(drdySem) != osOK)
-      drdy_overruns++;                  /* last one not read */
-  }
-}
-/* TASK_SENSOR (osPriorityHigh) */
-void StartTaskSensor(void *argument)
-{
-  ImuSample_t s;
-  IMU_Init();                           /* 416 Hz, 16 g, 2000 dps */
-  for (;;) {
-    if (osSemaphoreAcquire(drdySem, 100) != osOK)
-      continue;                         /* 100 ms timeout */
-    s.t_us = CyclesToMicros(drdy_cycles);  /* cycles / 80 */
-    IMU_Read(&s.ax, &s.ay, &s.az, &s.gx, &s.gy, &s.gz);
-    if (osMessageQueuePut(sampleQueue, &s, 0, 0) != osOK)
-      sample_drops++;                   /* DSP fell behind */
-  }
-}
-\end{lstlisting}
-\end{column}
-\begin{column}{0.38\textwidth}
-\footnotesize
-\sub{上半：中斷服務程式}
-\begin{itemize}\scriptsize
-\item 感測器每筆資料好了就進來一次。
-\item 只做兩件事：記下 DWT 計數器（時間）、release semaphore 叫醒取樣 task。
-\item ISR 要越短越好，I2C 讀取放到 task 裡做。
-\end{itemize}
-\sub{下半：取樣 task}
-\begin{itemize}\scriptsize
-\item \texttt{osSemaphoreAcquire} 會讓 task 睡著，直到中斷 release。
-\item 醒來後：把 cycle 換成 µs、用 I2C 讀 6 個數值、連同時間放進 queue。
-\item 放不進去（queue 滿）就計數，用來檢查有沒有漏。
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-
-% ================================================================= 12 sensor setup
-\begin{frame}{感測器設定與單位}
-\begin{columns}[T]
-\begin{column}{0.5\textwidth}
-\sub{設定}
-\begin{itemize}\footnotesize
-\item 加速度、角速度都設 \textbf{416 Hz}（實測 416–420 Hz）。
-\item 加速度 \textbf{±16 g}：揮動急停的尖峰可以到 5–10 g，±2 g 會飽和。
-\item 角速度 \textbf{±2000 dps}：快速揮動超過 1000 dps。
-\item I2C 從 100 kHz 改成 \textbf{400 kHz}：一次讀 12 bytes 約 0.35 ms，遠小於 2.4 ms 的取樣間隔。
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\sub{為什麼是 416 Hz}
-\begin{itemize}\footnotesize
-\item 急停的尖峰大約 10–30 ms，416 Hz 每個尖峰有 4–12 個點，夠找到峰值。
-\item 每 2.4 ms 一筆，時間解析度遠小於 ±50 ms 的「良」。
-\item 再高（833 Hz）I2C 和 CPU 都還行，但 208 Hz 就太粗了。
-\end{itemize}
-\sub{內部單位}
-\begin{itemize}\footnotesize
-\item 加速度：mg；角速度：0.1 dps；全部用\textbf{整數}運算，避免浮點和溢位問題。
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ================================================================= 13 what is a hit
 \begin{frame}{偵測（一）：空中怎麼知道「敲了一下」}
 \begin{columns}[c]
 \begin{column}{0.5\textwidth}
@@ -628,7 +341,6 @@ void StartTaskSensor(void *argument)
 \end{columns}
 \end{frame}
 
-% ================================================================= 14 gravity
 \begin{frame}{偵測（二）：扣掉重力，「上面」在哪裡？}
 \begin{itemize}\footnotesize
 \item 加速度計量到的 = 運動加速度 ＋ 重力。要找急停，先扣掉重力：$\vec{a}_\text{dyn} = \vec{a} - \vec{g}$。
@@ -661,119 +373,37 @@ void StartTaskSensor(void *argument)
 \end{columns}
 \end{frame}
 
-% ----------------------------------------------------------------- code
-\begin{frame}[fragile]{程式碼：重力只在靜止時更新（hit\_detect.c）}
+\begin{frame}{偵測（三）：追蹤尖峰、確認「正在停下」}
 \begin{columns}[T]
-\begin{column}{0.60\textwidth}
-\begin{lstlisting}[style=c]
-uint32_t w2 = gx*gx + gy*gy + gz*gz;    /* |w|^2, 0.1 dps   */
-uint32_t a2 = ax*ax + ay*ay + az*az;    /* |a|^2, mg        */
-
-if (w2 < 200*200 &&                     /* turning < 20 dps */
-    a2 > 940*940 && a2 < 1060*1060) {   /* |a| = 1 g +- 60  */
-  if (d->still_cnt < 0xFFFF) d->still_cnt++;
-  if (d->still_cnt >= 100)              /* 0.24 s in a row  */
-    for (int i = 0; i < 3; i++)         /* g += (a - g)/16  */
-      d->g_x64[i] += (a[i]*64 - d->g_x64[i]) >> 4;
-} else {
-  d->still_cnt = 0;                     /* moved: start over */
-}
-
-for (int i = 0; i < 3; i++) {
-  g[i]   = d->g_x64[i] / 64;            /* gravity = "up"   */
-  dyn[i] = a[i] - g[i];                 /* motion only      */
-}
-mag2 = dyn[0]*dyn[0] + dyn[1]*dyn[1] + dyn[2]*dyn[2];
-\end{lstlisting}
-\end{column}
-\begin{column}{0.38\textwidth}
-\footnotesize
-\begin{itemize}\scriptsize
-\item 全部用平方比較，不用開根號（整數、快）。
-\item 三個條件同時成立 100 次（0.24 秒）才算靜止，才更新重力。
-\item \texttt{>{}> 4} 就是除以 16：每次往新的值靠近 1/16，是一階低通濾波。
-\item \texttt{g\_x64} 是重力乘 64 存起來，保留小數精度又不用浮點數。
-\item 最後：運動加速度 = 量到的 $-$ 重力；\texttt{mag2} 就是後面拿去比門檻的值（平方）。
-\item 打鼓時手不會真的靜止，所以遊戲中「上面」不會亂跑。
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-
-% ================================================================= 15 spike
-\begin{frame}{偵測（三）：追蹤尖峰，取峰值當打擊時間}
-\begin{columns}[T]
-\begin{column}{0.55\textwidth}
+\begin{column}{0.5\textwidth}
+\sub{追蹤尖峰}
 \begin{enumerate}\scriptsize
-\item 每筆算 $|\vec{a}_\text{dyn}|$（扣重力後的加速度大小）。
-\item 超過\textbf{較低的門檻}（2100 mg）就開始追蹤；等確定是咚還是咔，再用各自的門檻檢查（\don 2500 mg、\ka 2100 mg）。
-\item 追蹤中一直記錄\textbf{最大值}和它的時間戳、方向。
-\item 尖峰結束的條件（任一成立）：
-  \begin{itemize}\scriptsize
-  \item 掉到峰值的 0.7 倍以下；
-  \item 連續 4 筆（約 10 ms）沒有更高的值；
-  \item 已經追了 12 筆（約 29 ms）。
-  \end{itemize}
-\item 打擊時間 = 峰值那一筆的時間戳。
+\item 扣重力後的 $|\vec{a}_\text{dyn}|$ 超過 2100 mg 就開始追蹤（分完類再用各自門檻：\don 2500、\ka 2100）。
+\item 一直記錄最大值、它的時間戳和方向。
+\item 結束：掉到峰值 0.7 倍以下，或 4 筆（10 ms）沒更高，或已追 12 筆（29 ms）。
+\item \textbf{打擊時間 = 峰值那一筆的時間戳}。
 \end{enumerate}
+{\scriptsize 為什麼用峰值：輕打爬得慢、重打爬得快，用「超過門檻」的時間輕打會晚好幾 ms。代價是峰值後約 10 ms 才確認，但送的是峰值時間，不影響判定。}
 \end{column}
-\begin{column}{0.43\textwidth}
-\begin{center}
-\begin{tikzpicture}[font=\scriptsize, yscale=0.6]
-\draw[->, quiet] (0,0) -- (4.8,0) node[right]{$t$};
-\draw[->, quiet] (0,0) -- (0,2.6) node[above]{$|a-g|$};
-\draw[dashed, taikored] (0,1.3) -- (4.6,1.3) node[above left]{門檻};
-\draw[thick, taikoblue] plot[smooth] coordinates {(0,0.15) (1,0.3) (1.6,0.45) (2.1,1.6) (2.4,2.3) (2.7,1.4) (3.1,0.4) (4,0.2) (4.6,0.15)};
-\draw[dotted] (2.4,2.3) -- (2.4,0) node[below]{打擊時間};
-\draw[<->, quiet] (2.45,2.45) -- (2.95,2.45) node[right]{$\approx$10 ms};
-\end{tikzpicture}
-\end{center}
-\vspace{0.3em}
-\sub{為什麼用峰值，不用超過門檻的時間}
-{\scriptsize 輕打爬得慢、重打爬得快：用「超過門檻」的時間，輕打會晚好幾 ms；用峰值，輕重打時間一致。代價是峰值過後約 10 ms 才確認。}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ================================================================= 16 gyro stop
-\begin{frame}{偵測（四）：用陀螺儀確認「正在停下」}
-\begin{columns}[T]
-\begin{column}{0.52\textwidth}
-\begin{itemize}\footnotesize
-\item 持續記錄「最近的最大轉速」$|\omega|_\text{max}$：
-  \begin{itemize}\scriptsize
-  \item 新的轉速更大就更新；
-  \item 否則每筆衰減約 6\%（半衰期約 11 筆、26 ms）。
-  \end{itemize}
-\item 尖峰結束時檢查：
+\begin{column}{0.48\textwidth}
+\sub{用陀螺儀確認}
+\begin{itemize}\scriptsize
+\item 記錄「最近的最大轉速」（每筆衰減約 6\%）。
+\item 尖峰結束時：
 \end{itemize}
 \begin{center}
-\colorbox{taikored!8}{\footnotesize 現在的 $|\omega| < 0.75 \times$ 尖峰開始時的 $|\omega|_\text{max}$}
+\colorbox{taikored!8}{\scriptsize 現在 $|\omega| < 0.75 \times$ 最大轉速}
 \end{center}
-\begin{itemize}\footnotesize
-\item 成立 = 轉動正在停下 $\Rightarrow$ 是敲擊。
-\item 不成立 = 還在加速 $\Rightarrow$ 是「開始揮」，丟掉。
-\item 如果之前根本沒在轉（$<$ 100 dps），就跳過這個檢查。
-\end{itemize}
-\end{column}
-\begin{column}{0.46\textwidth}
-\sub{為什麼是 0.75}
-\begin{itemize}\footnotesize
-\item 原本用 0.6，但側邊打（\ka）時手腕常常還在轉一點點，很多真的\ka 被丟掉。
-\item 放寬到 0.75 後，\ka 的漏打明顯減少，開始揮的尖峰仍然會被擋掉。
-\end{itemize}
-\sub{實作細節}
-\begin{itemize}\footnotesize
-\item 比較的是平方：$100\,|\omega|^2 < 56\,|\omega|_\text{max}^2$，不用開根號。
-\item 被擋掉的次數記在 \texttt{n\_rejected\_gyro}，除錯時用。
+\begin{itemize}\scriptsize
+\item 成立 = 正在停下 = 敲擊；不成立 = 開始揮，丟掉。
+\item 原本用 0.6，打\ka 時手腕還在轉，很多真的\ka 被丟掉，放寬到 0.75。
+\item 比較平方（$100|\omega|^2 < 56|\omega|^2_\text{max}$），不用開根號。
 \end{itemize}
 \end{column}
 \end{columns}
 \end{frame}
 
-% ================================================================= 17 classification
-\begin{frame}{偵測（五）：咚咔怎麼分}
+\begin{frame}{偵測（四）：咚咔怎麼分}
 \relax{\small 看「被煞住的旋轉軸」是水平還是垂直}\par\vspace{-0.3em}
 \begin{columns}[T]
 \begin{column}{0.5\textwidth}
@@ -818,7 +448,6 @@ mag2 = dyn[0]*dyn[0] + dyn[1]*dyn[1] + dyn[2]*dyn[2];
 \end{columns}
 \end{frame}
 
-% ----------------------------------------------------------------- code
 \begin{frame}[fragile]{程式碼：急停檢查與咚咔分類（hit\_detect.c）}
 \begin{columns}[T]
 \begin{column}{0.60\textwidth}
@@ -859,9 +488,7 @@ if (peak_mg < (type == HIT_DON ? 2500 : 2100))
 \end{columns}
 \end{frame}
 
-
-% ================================================================= 18 false triggers
-\begin{frame}{偵測（六）：防止誤觸與重複計算}
+\begin{frame}{偵測（五）：防止誤觸與重複計算}
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}l Y Y@{}}
 \toprule
@@ -882,49 +509,6 @@ if (peak_mg < (type == HIT_DON ? 2500 : 2100))
 \end{itemize}
 \end{frame}
 
-% ----------------------------------------------------------------- code
-\begin{frame}[fragile]{程式碼：防誤觸規則（hit\_detect.c）}
-\begin{columns}[T]
-\begin{column}{0.60\textwidth}
-\begin{lstlisting}[style=c]
-/* KA must follow a real swing (> 300 dps), not a shake */
-if (type == HIT_KA && d->gyro_max2_at_start < d->ka_min_swing2)
-  return 0;
-
-uint32_t since = peak_t_us - d->last_hit_t_us;
-if (type == HIT_DON) {
-  if (d->last_type == HIT_DON && since < 80000)  return 0; /* bounce */
-  if (d->last_type == HIT_KA  && since < 40000)  return 0; /* same spike */
-} else {
-  if (since < 80000) return 0;                   /* bounce */
-  if (d->last_type == HIT_KA && since < 600000) {
-    /* h = horizontal part of the stop; opposite = coming back */
-    int64_t hd = h[0]*last_h[0] + h[1]*last_h[1] + h[2]*last_h[2];
-    if (hd < 0) return 0;                        /* KA return */
-  }
-}
-
-out->t_us = d->peak_t_us;       /* time of the PEAK, not now */
-out->type = type;
-d->last_hit_t_us = d->peak_t_us;  d->last_type = type;
-return 1;                       /* one hit! */
-\end{lstlisting}
-\end{column}
-\begin{column}{0.38\textwidth}
-\footnotesize
-\begin{itemize}\scriptsize
-\item 時間單位是 µs：80000 = 80 ms、600000 = 600 ms。
-\item \texttt{since}：距離上一下多久。
-\item \textbf{咔收回}：\texttt{h} 是急停加速度去掉垂直分量（水平方向），和上一個咔的水平方向做內積，小於 0 = 方向相反 = 在收回。
-\item 全部通過，才輸出一下打擊；時間用\textbf{峰值}的時間戳。
-\item 記住這一下的時間和種類，給下一下判斷用。
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-
-% ================================================================= 19 evolution
 \begin{frame}{咚咔分類：五個版本}
 \begin{columns}[c]
 \begin{column}{0.48\textwidth}
@@ -949,7 +533,6 @@ v4 比 v3 低一點，是因為 v4 的資料包含兩支一起打、換不同人
 \end{columns}
 \end{frame}
 
-% ================================================================= 20 calibration why/how
 \begin{frame}{個人校準（一）：為什麼要、怎麼做}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
@@ -975,7 +558,6 @@ v4 比 v3 低一點，是因為 v4 的資料包含兩支一起打、換不同人
 \end{columns}
 \end{frame}
 
-% ================================================================= 21 calibration model
 \begin{frame}{個人校準（二）：最近中心法}
 \begin{columns}[T]
 \begin{column}{0.55\textwidth}
@@ -1011,158 +593,43 @@ v4 比 v3 低一點，是因為 v4 的資料包含兩支一起打、換不同人
 \end{columns}
 \end{frame}
 
-% ----------------------------------------------------------------- code
-\begin{frame}[fragile]{程式碼：個人校準（game/player\_model.py）}
+\begin{frame}{BLE：封包與時鐘同步}
 \begin{columns}[T]
-\begin{column}{0.60\textwidth}
-\begin{lstlisting}[style=py]
-N_LEARN = 5
-
-def add(self, stick, kind, feats):         # one calibration hit
-    self.samples.setdefault((stick, kind), []).append(feats)
-    if self.count(stick, kind) == N_LEARN:   # got 5: centre
-        pts = self.samples[(stick, kind)]
-        self.centre[(stick, kind)] = tuple(
-            _median([p[i] for p in pts]) for i in range(3))
-
-def classify(self, stick, feats, board_kind):
-    if feats is None or not self.has(stick):
-        return board_kind                    # no model: trust board
-    d = sum((a - b) ** 2
-            for a, b in zip(feats, self.centre[(stick, DON)]))
-    k = sum((a - b) ** 2
-            for a, b in zip(feats, self.centre[(stick, KA)]))
-    return DON if d <= k else KA             # nearest centre
-
-# feats = (axis, spike, swing) of one hit
-\end{lstlisting}
-\end{column}
-\begin{column}{0.38\textwidth}
-\footnotesize
-\begin{itemize}\scriptsize
-\item \texttt{feats}：一下打擊的三個特徵 (axis, spike, swing)。
-\item \textbf{學習}：每支鼓棒、每種打法收 5 下，三個特徵各取中位數，就是「中心」。
-\item \textbf{判斷}：\texttt{d} 是到咚中心的距離平方，\texttt{k} 是到咔中心的；離誰近就是誰。
-\item 還沒校準（或特徵缺）就用板子送來的判斷 \texttt{board\_kind}。
-\item 整個模型不到 100 行，沒有用任何機器學習套件。
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-
-% ================================================================= 22 GATT
-\begin{frame}{BLE：自訂 GATT service}
-\begin{columns}[T]
-\begin{column}{0.56\textwidth}
-\sub{HIT characteristic（notify，19 bytes，little endian）}
+\begin{column}{0.45\textwidth}
+\sub{HIT（notify，19 bytes）}
 \scriptsize
-\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
 \toprule
-\textbf{Byte} & \textbf{型別} & \textbf{內容} \\
-\midrule
-0 & u8 & 鼓棒編號 \\
-1 & u8 & 種類：1 = \don、2 = \ka（板子的判斷） \\
-2–3 & u16 & 峰值加速度 mg（力道） \\
-4–7 & u32 & 峰值時間戳 µs \\
-8–9 & u16 & 序號（檢查掉包） \\
-10 & u8 & axis：被煞住轉軸 $|\cos| \times 100$ \\
-11–16 & 3×i16 & 被煞住的角速度 (x, y, z) \\
-17 & u8 & swing：最快轉軸 $|\cos| \times 100$ \\
-18 & i8 & spike：急停方向 $\cos \times 100$ \\
+0 & 鼓棒編號 \\
+1 & 種類（板子的判斷） \\
+2–3 & 峰值加速度 mg（力道） \\
+4–7 & \textbf{峰值時間戳 µs} \\
+8–9 & 序號（檢查掉包，實測 0） \\
+10–18 & 三個特徵 ＋ 被煞住的角速度 \\
 \bottomrule
 \end{tabularx}
+\par\vspace{0.3em}
+\sub{CONFIG（write）}
+{\scriptsize 門檻、防回彈時間、模式；只寫 1 byte \texttt{0xCA} = 校正「上面」。不用重新燒錄就能調。}
 \end{column}
-\begin{column}{0.42\textwidth}
-\sub{CONFIG characteristic（write，9 bytes）}
-\begin{itemize}\scriptsize
-\item \don 門檻、防回彈時間、模式（GAME/LOG）、\ka 門檻、\ka 最低揮速。
-\item 不用重新燒錄就能調參數。
-\item 只寫 1 個 byte \texttt{0xCA} = 校正「上面」。
-\end{itemize}
-\sub{其他}
-\begin{itemize}\scriptsize\itemsep0pt
-\item 128-bit 自訂 UUID；從 HW4 的 GATT server 改來。
-\item macOS 給的 connection interval 約 15 ms。
-\item 有序號，電腦統計掉包；11/19 測試 0 掉包。
-\item 板子名稱 TAIKO-L，兩塊同名也沒關係（下一頁）。
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ================================================================= 23 clock sync
-\begin{frame}{BLE：時鐘同步，讓延遲不影響判定}
-\begin{columns}[T]
-\begin{column}{0.52\textwidth}
-\sub{問題}
-\begin{itemize}\scriptsize
-\item 封包要等 connection event 才能送，到達電腦的時間會晚 0–30 ms 不等。
-\item 如果用「到達時間」判定，同樣準的一下有時「良」、有時「可」。
-\end{itemize}
-\sub{作法}
-\begin{enumerate}\scriptsize
-\item 每一下都算：偏移 = 到達時間 $-$ 板子時間戳。
-\item 取最近 200 下偏移的\textbf{最小值}。最快到的那一下幾乎沒有排隊，最接近真正的時鐘差。
-\item 打擊的電腦時間 = 板子時間戳 ＋ 最小偏移。
-\item 32 位元 µs 計數器繞回時（71.6 分鐘）自動補上。
-\end{enumerate}
-\end{column}
-\begin{column}{0.46\textwidth}
-\includegraphics[width=0.85\linewidth]{fig_jitter.png}\par
-{\scriptsize 13090 次 notify：抖動中位數 0 ms，95\% $<$ 12.5 ms，99\% $<$ 27.3 ms。判定用的是板子的時間，所以這些抖動\textbf{不會}改變判定；只有畫面和音效晚一點。}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ----------------------------------------------------------------- code
-\begin{frame}[fragile]{程式碼：收封包與時鐘同步（ble\_monitor.py）}
-\begin{columns}[T]
-\begin{column}{0.62\textwidth}
-\begin{lstlisting}[style=py]
-class ClockSync:
-    def __init__(self, window=200):
-        self.offsets = collections.deque(maxlen=window)
-
-    def update(self, t_us, arrival):
-        b = self.board_seconds(t_us)      # handles 32-bit wrap
-        self.offsets.append(arrival - b)  # delay + clock diff
-        offset = min(self.offsets)        # fastest packet
-        hit_pc = b + offset               # hit time on PC clock
-        return hit_pc, arrival - hit_pc   # (time, jitter)
-
-# called by bleak for every BLE notification (19 bytes)
-def _on_notify(self, _char, data):
-    arrival = time.perf_counter()
-    stick, typ, peak, t_us, seq = struct.unpack(
-        "<BBHIH", bytes(data[:10]))       # little endian
-    axis  = data[10] / 100.0              # stopped-axis |cos|
-    swing = data[17] / 100.0
-    spike = struct.unpack("<b", bytes(data[18:19]))[0] / 100.0
-    hit_pc, jitter = self.sync.update(t_us, arrival)
-    self.on_hit(stick, typ, peak, hit_pc, jitter, seq, axis,
-                {"swing": swing, "spike": spike})
-\end{lstlisting}
-\end{column}
-\begin{column}{0.36\textwidth}
-\footnotesize
+\begin{column}{0.53\textwidth}
 \sub{時鐘同步}
 \begin{itemize}\scriptsize
-\item \texttt{deque(maxlen=200)}：只留最近 200 個偏移量。
-\item 偏移 = 到達時間 $-$ 板子時間 = 時鐘差 ＋ 傳輸延遲。延遲只會讓它變大，所以\textbf{最小值}最接近真正的時鐘差。
-\item 打擊的電腦時間 = 板子時間 ＋ 最小偏移。
+\item 問題：封包要等 connection event（約 15 ms 一次），到達時間晚 0–30 ms 不等。用到達時間判定，同樣準的一下有時良、有時可。
 \end{itemize}
-\sub{解封包}
+\begin{enumerate}\scriptsize
+\item 每一下：偏移 = 到達時間 $-$ 板子時間戳。
+\item 取最近 200 下偏移的\textbf{最小值}：最快到的那一下幾乎沒排隊，最接近真正的時鐘差。
+\item 打擊的電腦時間 = 板子時間戳 ＋ 最小偏移。
+\end{enumerate}
 \begin{itemize}\scriptsize
-\item \texttt{struct.unpack("<BBHIH")}：\texttt{<} 小端序，B = 1 byte、H = 2 bytes、I = 4 bytes，對應封包前 10 bytes。
-\item 特徵是乘 100 的整數，除回來。
+\item 實測抖動：中位數 0 ms、95\% $<$ 12.5 ms、99\% $<$ 27.3 ms。
+\item 判定用板子的時間 → 抖動\textbf{不影響判定}，只讓畫面、音效晚一點。
 \end{itemize}
 \end{column}
 \end{columns}
 \end{frame}
 
-
-% ================================================================= 24 timing result
 \begin{frame}{時間準不準}
 \begin{columns}[c]
 \begin{column}{0.56\textwidth}
@@ -1181,141 +648,46 @@ def _on_notify(self, _char, data):
 \end{columns}
 \end{frame}
 
-% ================================================================= game timeline
-\begin{frame}{遊戲：打擊怎麼對到音符}
-\begin{columns}[T]
-\begin{column}{0.52\textwidth}
-\sub{電腦上的兩條執行緒}
-\begin{itemize}\scriptsize
-\item \textbf{BLE 執行緒}：bleak 收 notify → 時鐘同步算出打擊的電腦時間 → 放進 queue。
-\item \textbf{遊戲主迴圈}（每秒 60 次）：從 queue 拿打擊 → 個人校準決定咚咔 → 判定 → 播音效 → 畫面。
-\end{itemize}
-\sub{時間怎麼換算}
-\begin{enumerate}\scriptsize
-\item 音樂開始播放的那一刻記為「歌曲時間 0」（\texttt{time.perf\_counter()}）。
-\item 打擊的歌曲時間 = 打擊的電腦時間 $-$ 音樂開始時間 $-$ offset。
-\item 譜面檔裡每個音符的時間由 BPM 和位置算出（下一段會講）。
-\item 誤差 = 打擊的歌曲時間 $-$ 音符時間，正的是打晚、負的是打早。
-\end{enumerate}
-\end{column}
-\begin{column}{0.46\textwidth}
-\sub{offset 是什麼}
-\begin{itemize}\scriptsize
-\item 整套設備如果固定偏早或偏晚，可以用 offset 補償（按 [ ] 每次 ±5 ms）。
-\item 結果畫面會依平均誤差建議 offset；我們實測中位數只有 +4 ms，所以 offset 用 0。
-\end{itemize}
-\sub{音效}
-\begin{itemize}\scriptsize
-\item 咚、咔的聲音是程式合成的（不需要音檔）：咚約 115 Hz 加泛音、咔是 820／1240 Hz 的木頭聲。
-\item 音效緩衝區 256 個樣本（44.1 kHz 約 5.8 ms），降低聲音延遲。
-\item 沒接板子時也能用鍵盤玩：F／J = 咚、D／K = 咔。
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-
-% ================================================================= 25 judge
-\begin{frame}{遊戲：判定規則}
+\begin{frame}{遊戲：打擊怎麼對到音符、怎麼判定}
 \begin{columns}[T]
 \begin{column}{0.5\textwidth}
+\sub{電腦上的流程}
+\begin{itemize}\scriptsize
+\item \textbf{BLE 執行緒}：收 notify → 時鐘同步 → 放進 queue。
+\item \textbf{遊戲主迴圈}（每秒 60 次）：拿打擊 → 個人校準決定咚咔 → 判定 → 音效、畫面。
+\end{itemize}
+\sub{時間換算}
+\begin{itemize}\scriptsize
+\item 音樂開始播放 = 歌曲時間 0。
+\item 打擊歌曲時間 = 打擊電腦時間 $-$ 音樂開始時間 $-$ offset。
+\item 誤差 = 打擊時間 $-$ 音符時間（正 = 晚、負 = 早）。
+\item offset 可按 [ ] 調；實測中位數 +4 ms，所以用 0。
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
 \scriptsize
 \begin{tabularx}{\linewidth}{@{}l l Y@{}}
 \toprule
-\textbf{判定} & \textbf{時間誤差} & \textbf{分數} \\
+\textbf{判定} & \textbf{誤差} & \textbf{分數} \\
 \midrule
 良 & ±50 ms & 300 \\
 可 & ±100 ms & 150 \\
-不可 & 晚 100–130 ms & 0，combo 歸零 \\
-MISS & 晚 130 ms 還沒打 & 0，combo 歸零 \\
+不可 & 晚 100–130 ms & 0 \\
+MISS & 晚 130 ms 還沒打 & 0 \\
 \bottomrule
 \end{tabularx}
-\par\vspace{0.4em}
+\par\vspace{0.3em}
 \begin{itemize}\scriptsize
-\item 大音符分數 ×2。
-\item 準確率 $\geq$ 60\% 算過關。
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\sub{為了空中揮動做的調整}
-\begin{itemize}\footnotesize
-\item \textbf{太早}（早超過 100 ms）或\textbf{打錯鼓}：忽略，音符保留。空中誤觸不會直接 MISS。
-\item \textbf{大音符}：兩支鼓棒在 40 ms 內一起打才算；只打一支顯示 HALF，等另一支。
-\item 判定 MISS 前多等 60 ms，讓晚到的 BLE 封包還能找到它的音符。
-\item 找音符：在時間窗口內最早一個還沒判定的音符。
+\item \textbf{太早、打錯鼓}：忽略，音符保留（空中誤觸不直接 MISS）。
+\item \textbf{大音符}：兩支 40 ms 內一起打才算、分數 ×2；只打一支顯示 HALF。
+\item MISS 前多等 60 ms，讓晚到的封包還能找到音符。
+\item 左右手：電腦依 BLE 位址分配，按 S 對調。
+\item 捲動：一拍固定 250 px，速度跟 BPM。
 \end{itemize}
 \end{column}
 \end{columns}
 \end{frame}
 
-% ----------------------------------------------------------------- code
-\begin{frame}[fragile]{程式碼：判定（game/judge.py）}
-\begin{columns}[T]
-\begin{column}{0.62\textwidth}
-\begin{lstlisting}[style=py]
-GOOD_WIN, OK_WIN, BAD_WIN, BIG_WIN = 0.050, 0.100, 0.130, 0.040
-
-def hit(self, kind, t, stick):
-    note = first_open_note_within(t, BAD_WIN)  # earliest one
-    if note is None:
-        return None, None
-    err = t - note.t                  # + late, - early
-    if err < -OK_WIN:
-        return "EARLY", note          # ignored, note stays open
-    if kind != note.kind:
-        return "WRONG", note          # ignored, note stays open
-    if note.big:                      # need both sticks
-        h = self._half
-        if h is None or h[1] == stick or abs(t - h[2]) > BIG_WIN:
-            self._half = (note, stick, t)
-            return "HALF", note       # wait for the other stick
-        err = (t + h[2]) / 2 - note.t # average of the two
-    if   abs(err) <= GOOD_WIN: res = "GOOD"   # 300 points
-    elif abs(err) <= OK_WIN:   res = "OK"     # 150 points
-    else:                      res = "BAD"
-    note.judged = res
-    return res, note
-\end{lstlisting}
-\end{column}
-\begin{column}{0.36\textwidth}
-\footnotesize
-\begin{itemize}\scriptsize
-\item 時間單位是秒：0.050 = 50 ms。
-\item \texttt{t}：打擊的歌曲時間（已經過時鐘同步、扣掉音樂開始時間）。
-\item 找時間窗口內最早一個還沒判定的音符。
-\item 太早、打錯鼓：回傳但\textbf{不判定}，音符留著。
-\item 大音符：第一下先記在 \texttt{\_half}，另一支 40 ms 內來才成立，誤差取兩下平均。
-\item 另外 \texttt{update()} 會把晚了 130 ms 還沒打的音符標成 MISS。
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-
-% ================================================================= 26 left/right + screens
-\begin{frame}{遊戲：左右手與畫面}
-\begin{columns}[T]
-\begin{column}{0.5\textwidth}
-\sub{左右手怎麼分}
-\begin{itemize}\footnotesize
-\item 原本：開機時按住 USER 鍵 = 右手。實際上常常忘記按、按了也不一定生效，兩塊還可能同名。
-\item 現在：電腦依每塊板子的 \textbf{BLE 位址}分配左右，存在 \texttt{sticks.json}，下次自動套用。
-\item 拿反了按 \textbf{S} 對調。
-\item macOS 會快取舊名稱（如 HW4-ACC），所以用位址，不用名稱。
-\end{itemize}
-\sub{捲動速度}
-\begin{itemize}\footnotesize
-\item 一拍固定 250 px，捲動速度跟著 BPM：快歌捲得快，畫面節奏和音樂一致。
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\includegraphics[width=\linewidth]{ui_result.png}\par
-{\scriptsize\color{quiet} 結果畫面：分數、良／可／不可／MISS、最大 combo、平均誤差。暖色淺色系介面，滑鼠點選歌曲。}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ================================================================= 27 auto chart 1
 \begin{frame}{自動產生譜面（一）：從音樂找出鼓聲}
 \begin{enumerate}\footnotesize
 \item 用 ffmpeg 解碼成單聲道 22050 Hz；STFT（窗 2048、每 256 點一格，約 11.6 ms 一格）。
@@ -1334,107 +706,40 @@ def hit(self, kind, t, stick):
 {\scriptsize\color{quiet} 只用 numpy 實作（中值濾波分塊做以省記憶體），不依賴 librosa。}
 \end{frame}
 
-% ----------------------------------------------------------------- code
-\begin{frame}[fragile]{程式碼：從音樂找出鼓聲（game/auto\_chart.py）}
+\begin{frame}[fragile]{自動產生譜面（二）：找 BPM、放音符、譜面檔}
 \begin{columns}[T]
-\begin{column}{0.60\textwidth}
-\begin{lstlisting}[style=py]
-SR, HOP, NFFT = 22050, 256, 2048          # 11.6 ms per frame
-
-def features(x):                          # x: mono audio
-    frames = sliding_window(x, NFFT)[::HOP] * np.hanning(NFFT)
-    S = np.abs(np.fft.rfft(frames, axis=1))   # STFT magnitude
-    harm = _median_filter(S, 17, axis=0)  # along time: notes
-    perc = _median_filter(S, 17, axis=1)  # along freq: drums
-    mask = perc**2 / (perc**2 + harm**2 + 1e-12)
-    P = np.log1p(100 * S * mask)          # drums only
-    flux = np.maximum(0, np.diff(P, axis=0))  # sudden rise
-
-    def band(*ranges):                    # sum flux in Hz ranges
-        ...
-    return {"kick":   band((40, 150)),
-            "snare":  band((150, 400), (1500, 5000)),
-            "cymbal": band((6000, 11000))}
-\end{lstlisting}
-\end{column}
-\begin{column}{0.38\textwidth}
-\footnotesize
-\begin{itemize}\scriptsize
-\item \texttt{rfft}：每 11.6 ms 算一次頻譜，得到「時間 × 頻率」的表 \texttt{S}。
-\item \texttt{harm}：沿\textbf{時間}取 17 格中值，持續的音（人聲、樂器）會留下來。
-\item \texttt{perc}：沿\textbf{頻率}取 17 格中值，寬頻的鼓聲會留下來。
-\item \texttt{mask}：每個點比較像鼓聲還是持續音（0～1），乘回去只留鼓聲。
-\item \texttt{flux}：能量「突然增加」的量，鼓聲開始的地方會很大。
-\item 分三個頻帶：大鼓 → 咚，小鼓／鈸 → 咔。
-\end{itemize}
-\end{column}
-\end{columns}
-\end{frame}
-
-
-% ================================================================= 28 auto chart 2
-\begin{frame}{自動產生譜面（二）：找 BPM、放音符}
-\begin{columns}[T]
-\begin{column}{0.5\textwidth}
-\sub{找 BPM 和拍子位置}
-\begin{enumerate}\footnotesize
-\item \textbf{自相關}：鼓點序列和自己錯開一拍時最像。在 70–180 BPM 每 0.25 試一次，同時看 1、2、4 拍的位置。
-\item 結果調到 85–175 BPM 之間（避免差兩倍）。
-\item \textbf{梳狀濾波}：在 ±1 BPM 內每 0.02 BPM、相位每 5 ms 試一次，找讓拍點落在最多鼓聲上的組合。
-\item 接近整數就取整數 BPM。
+\begin{column}{0.56\textwidth}
+\sub{找 BPM}
+\begin{enumerate}\scriptsize
+\item \textbf{自相關}：鼓點錯開一拍時最像；70–180 BPM 每 0.25 試一次。
+\item \textbf{梳狀濾波}細調：±1 BPM 內每 0.02、相位每 5 ms，找拍點落在最多鼓聲的組合。
 \end{enumerate}
-\end{column}
-\begin{column}{0.48\textwidth}
 \sub{放音符}
-\begin{itemize}\footnotesize
-\item 在 8 分音符格子上，從最強的鼓聲開始放，直到目標密度：
-  簡單每秒 1.5 個、困難 2.3 個。
-\item 大鼓 → \don，小鼓、鈸 → \ka；鈸的權重 0.4，避免全部跟著 hi-hat 走。
-\item 大音符：小節第 1、3 拍最強的鼓聲，約每 4 小節一個。
-\item 困難版加 28 組 16 分音符的兩下連打。
-\item 限制連續音符數（簡單 3、困難 4），讓玩家有空檔。
+\begin{itemize}\scriptsize
+\item 8 分音符格子上，從最強的鼓聲開始放到目標密度（簡單每秒 1.5、困難 2.3）。
+\item 大鼓 → \don；小鼓、鈸 → \ka（鈸權重 0.4，不然全跟 hi-hat）。
+\item 大音符：小節第 1、3 拍最強處，約每 4 小節一個；困難加 28 組 16 分連打。
 \end{itemize}
 \end{column}
-\end{columns}
-\end{frame}
-
-% ================================================================= chart format
-\begin{frame}[fragile]{自動產生譜面（三）：譜面檔格式、怎麼加一首歌}
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
+\begin{column}{0.42\textwidth}
 \sub{譜面檔（純文字）}
-\begin{semiverbatim}\scriptsize
+\begin{lstlisting}[style=py]
 # title: Demo (120 BPM)
 # bpm: 120
 # lead_in: 3.0
 # audio: ../music/demo.ogg
-d.......
 d.d.d.d.
 d.k.d.k.
 dd.kdd.k
-\end{semiverbatim}
-\begin{itemize}\scriptsize\itemsep0pt
-\item 一行 = 一小節（4 拍），字元平均分配在小節裡：8 個字元就是 8 分音符。
-\item \texttt{d} 咚、\texttt{k} 咔、\texttt{D}/\texttt{K} 大音符、\texttt{.} 休息。
-\item \texttt{lead\_in}：第一小節在音樂裡的秒數。
-\end{itemize}
-\end{column}
-\begin{column}{0.5\textwidth}
-\sub{怎麼加一首新歌}
-\begin{enumerate}\scriptsize
-\item 把音樂放進 \texttt{game/music/}。
-\item 執行：\\ \texttt{python auto\_chart.py music/x.mp3}\\ \texttt{\ \ --title "歌名" --start 1:33}\\ \texttt{\ \ --end 3:46 --level hard}
-\item 程式會：剪出片段並淡入淡出、找 BPM、放音符，寫出 \texttt{charts/x.txt}。
-\item 重開遊戲就會出現在選歌畫面；不滿意可以直接改文字檔。
-\end{enumerate}
-\sub{音符時間怎麼算}
-{\scriptsize 第 $n$ 小節第 $i$ 個字元（共 $m$ 個）的時間 = lead\_in ＋ $(n + i/m) \times 4 \times 60 / \text{BPM}$。}
+\end{lstlisting}
+{\scriptsize 一行 = 一小節；\texttt{d} 咚、\texttt{k} 咔、大寫 = 大音符、\texttt{.} 休息。}
+\par\vspace{0.3em}
+\sub{加一首歌}
+{\scriptsize \texttt{python auto\_chart.py music/x.mp3 --title "歌名" --start 1:33 --end 3:46 --level hard}}
 \end{column}
 \end{columns}
 \end{frame}
 
-
-% ================================================================= 29 verification
 \begin{frame}{我們怎麼驗證、怎麼改進}
 \begin{columns}[T]
 \begin{column}{0.5\textwidth}
@@ -1459,7 +764,6 @@ dd.kdd.k
 {\footnotesize 五個版本的改進都是這樣來的：看紀錄找出錯在哪 → 錄資料重現 → 改演算法 → 跑測試 → 再玩一次。}
 \end{frame}
 
-% ================================================================= 30 results
 \begin{frame}{成果}
 \begin{center}
 \begin{tikzpicture}[font=\small,
@@ -1483,101 +787,27 @@ dd.kdd.k
 {\scriptsize\color{quiet} 上表：v5（個人校準）的判定分布。}
 \end{frame}
 
-% ================================================================= journey 0
-\begin{frame}{我們走過的路：提案時的計畫 vs 最後的作法}
-\fontsize{6.6}{7.9}\selectfont\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}l Y Y@{}}
+\begin{frame}{我們走過的路：提案時的計畫 vs 最後}
+\fontsize{6.6}{7.9}\selectfont\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}l Y Y Y@{}}
 \toprule
-& \textbf{提案時（10 月）} & \textbf{最後（12 月）} \\
+& \textbf{提案時（10 月）} & \textbf{最後（12 月）} & \textbf{為什麼改} \\
 \midrule
-取樣觸發 & Timer 中斷每 2.5 ms 取一次（400 Hz） & 感測器自己的 data-ready 中斷（416 Hz） \\
-去掉重力 & CMSIS-DSP 的 FIR 濾波器（HW7） & 只在靜止時學重力，直接相減 \\
-咚咔分類 & 看衝擊的方向；不行就用決策樹 & 看被煞住的旋轉軸 ＋ 每首歌前的個人校準 \\
-左右手 & 開機按 USER 鍵設定 & 電腦依 BLE 位址分配，按 S 對調 \\
-調參數用的原始資料 & 多一個 BLE Raw Data characteristic & UART 的 LOG 模式（二進位封包）＋ 電腦重跑 \\
-降低延遲 & 要求 7.5 ms connection interval & 時鐘同步：判定用板子的時間戳，延遲不影響判定 \\
-延遲校正 & 跟著節拍器打，估計延遲 & 不需要（誤差中位數 +4 ms）；保留手動 offset \\
-量測 & 邏輯分析儀、240 fps 慢動作攝影 & DWT 計時 ＋ 每一下的遊戲紀錄統計 \\
-定點運算 & FIR 的 q15 vs float32 比較 & 沒有 FIR，全部改用整數運算 \\
-譜面 & 手寫至少 2 首 & 從音樂自動產生，5 首 ＋ Demo，各兩種難度 \\
-\bottomrule
-\end{tabularx}
-\par\vspace{0.3em}
-{\footnotesize 接下來三頁說明每一個轉彎：我們原本怎麼做、遇到什麼問題、最後為什麼這樣比較好。}
-\end{frame}
-
-% ================================================================= journey 1
-\begin{frame}{走過的路（一）：取樣與偵測}
-\fontsize{6.6}{7.9}\selectfont\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}p{2.2cm} Y Y Y@{}}
-\toprule
-\textbf{項目} & \textbf{原本} & \textbf{發現的問題} & \textbf{最後，為什麼比較好} \\
-\midrule
-取樣時機 & Timer 中斷定時去讀感測器 & Timer 和感測器各有自己的時鐘，會慢慢錯開：可能讀到舊資料或重複讀 & 用感測器的 data-ready 中斷：資料好了才讀，一筆不多不少，時間戳就是資料產生的時間 \\
-去重力 & FIR 高通濾波 & 濾掉重力後就不知道「上面」在哪，分不了咚咔；揮動時的低頻也被濾掉 & 直接估計重力向量再相減：同時得到「運動加速度」和「上面」兩個資訊 \\
-重力更新 & 轉速 $<$ 50 dps 就更新 & 兩下之間手在轉折點轉得慢但在加速，「上面」被帶歪，咚全變咔 & 嚴格靜止 0.24 秒才更新；遊戲中維持不變 \\
-打擊時間 & 超過門檻的時間 & 輕打比重打晚好幾 ms & 用峰值的時間戳 \\
-咔門檻 & 1800 mg → 2500 mg & 1800 晃一下就觸發；2500 側邊打不出來 & 2100 mg，加上「揮速 $>$ 300 dps」才算咔 \\
-急停條件 & 轉速 $<$ 0.6 倍最大值 & 打咔時手腕還在轉，很多真的咔被丟掉 & 放寬到 0.75 倍 \\
-I2C & 100 kHz & 一次讀取約 1.3 ms，佔掉取樣間隔一半 & 400 kHz，約 0.35 ms \\
+取樣觸發 & Timer 中斷每 2.5 ms 讀 & 感測器 data-ready 中斷 & Timer 和感測器時鐘不同步，會讀到舊資料或重複讀 \\
+去掉重力 & CMSIS-DSP FIR 高通（HW7） & 靜止時學重力，直接相減 & 濾掉重力就不知道「上面」，分不了咚咔 \\
+重力更新 & 轉速 $<$ 50 dps 就更新 & 嚴格靜止 0.24 秒才更新 & 打一陣子「上面」被帶歪，咚全變咔 \\
+咚咔分類 & 衝擊方向；不行用決策樹 & 被煞住的旋轉軸 ＋ 個人校準 & 斜著打方向分不清；每人只有 10 下資料，決策樹訓練不了 \\
+判斷放哪 & 全部在板子 & 板子偵測，電腦最終判斷 & 改一次要燒錄兩塊、難查 \\
+左右手 & 開機按 USER 鍵 & 電腦依 BLE 位址分配 & 常忘記按、按了不一定生效、兩塊同名 \\
+原始資料 & BLE Raw Data；UART CSV & UART 二進位封包 & BLE 頻寬不夠；115200 送不完文字 \\
+降低延遲 & 要求 7.5 ms 連線間隔 & 時鐘同步，用板子時間判定 & macOS 只給約 15 ms，我們改不了 \\
+量測 & 邏輯分析儀、慢動作攝影 & DWT ＋ 每一下的遊戲紀錄 & 延遲遠小於判定窗口，真正問題是分類 \\
+大音符 & 單手也能觸發 & 兩支 40 ms 內一起打 & 不像太鼓 \\
+譜面 & 手寫 2 首；試過跟人聲 & 從鼓聲自動產生 & 手寫太慢；人聲版不像太鼓 \\
 \bottomrule
 \end{tabularx}
 \end{frame}
 
-% ================================================================= journey 2
-\begin{frame}{走過的路（二）：咚咔分類與校準}
-\fontsize{6.6}{7.9}\selectfont\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}p{2.2cm} Y Y Y@{}}
-\toprule
-\textbf{版本／項目} & \textbf{原本} & \textbf{發現的問題} & \textbf{最後，為什麼比較好} \\
-\midrule
-v1 → v2 & 看急停時加速度的方向（往下 = 咚） & 斜著打、咚咔交替時方向很斜，只有 71\% & 改看旋轉軸：點頭 vs 搖頭，和鼓棒傾斜無關 \\
-v2 → v3 & 看「最快」的旋轉軸 & 打咚時手同時從側邊收回，混到橫向轉動，咚只對 63\% & 只看「被煞住」的轉動，收回的動作前後相減抵消 \\
-v3 → v4 & 重力寬鬆更新 & 打一陣子咚全變咔、停一下又好，看起來隨機 & 嚴格靜止才更新（從紀錄發現咔的方向和咚一樣才找到） \\
-v4 → v5 & 板子固定規則（0.5 分界）& 每次重新接上錯法都不同；每個人打法不同 & 每首歌前校準：0xCA 重新學「上面」＋ 5 咚 5 咔最近中心法 \\
-決策樹？ & 提案說不行就用決策樹 & 每個人每首只有 10 下資料，訓練不了；也很難解釋 & 最近中心法：資料少也能用、三個特徵有物理意義 \\
-判斷放哪 & 全部在板子上 & 每改一次要重新燒錄兩塊，出錯也難查 & 板子偵測＋初判，電腦最終判斷 \\
-\bottomrule
-\end{tabularx}
-\end{frame}
-
-% ================================================================= journey 3
-\begin{frame}{走過的路（三）：通訊、量測、遊戲}
-\fontsize{6.6}{7.9}\selectfont\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\textwidth}{@{}p{2.2cm} Y Y Y@{}}
-\toprule
-\textbf{項目} & \textbf{原本} & \textbf{發現的問題} & \textbf{最後，為什麼比較好} \\
-\midrule
-左右手 & 開機按住 USER 鍵 = 右手 & 常忘記按、按了不一定生效；兩塊同名時一塊用不到 & 電腦依 BLE 位址分配，記在 sticks.json，按 S 對調 \\
-原始資料 & BLE Raw Data characteristic；UART 用 CSV 文字 & BLE 頻寬不夠；115200 baud 送不完 CSV，921600 在這塊板子不穩 & UART 送 19 bytes 二進位封包（含檢查碼） \\
-延遲 & 要求 7.5 ms 連線間隔、做延遲校正模式 & macOS 只給約 15 ms，我們改不了 & 時鐘同步，判定改用板子的時間戳，延遲只影響畫面 \\
-量測 & 邏輯分析儀、慢動作攝影 & 延遲已遠小於判定窗口，主要問題其實是分類 & DWT ＋ 遊戲紀錄，時間花在準確率上 \\
-大音符 & 一開始單手也能觸發 & 組員認為不像太鼓 & 兩支 40 ms 內一起打才算，單手顯示 HALF \\
-LED & 每下切換（toggle） & 連打兩下時燈又暗回去，看不出來 & 每下固定亮 60 ms \\
-譜面 & 手寫；後來試過跟人聲放音符 & 手寫太慢；人聲版不像太鼓；鈸太多時全跟著 hi-hat & 只跟鼓聲，鈸權重 0.4 \\
-捲動 & 固定速度 & 快歌音符擠在一起、慢歌太空 & 一拍固定 250 px，速度跟 BPM \\
-\bottomrule
-\end{tabularx}
-\end{frame}
-
-% ================================================================= 31 difficulties
-\begin{frame}{遇到的困難與解法}
-\scriptsize
-\begin{tabularx}{\textwidth}{@{}Y Y Y@{}}
-\toprule
-\textbf{現象} & \textbf{原因} & \textbf{解法} \\
-\midrule
-打一陣子\don 全變\ka，停一下又好 & 揮動時的加速度被當成重力，「上面」漂掉 & 只在嚴格靜止時更新 ＋ 開局校正 \\
-\don\ka 交替時\don 常被分成\ka & 最快的轉動混到「從側邊收回」 & 只看被煞住的轉動 \\
-\ka 揮出去、收回來被算兩下 & 收回也是一次急停 & 600 ms 內反方向的\ka 不算 \\
-隨便晃也算\ka & 側邊門檻比較低 & \ka 要揮速 $>$ 300 dps \\
-每次重新接上，錯的方式都不同 & 「上面」停在上次靜止的姿勢；每人打法不同 & 每首歌前的個人校準 \\
-右手指定不了、兩塊同名 & 按鍵選左右不可靠；macOS 快取名稱 & 電腦依 BLE 位址分配 \\
-\bottomrule
-\end{tabularx}
-\end{frame}
-
-% ================================================================= 32 lessons & future
 \begin{frame}{心得與未來}
 \begin{columns}[T]
 \begin{column}{0.5\textwidth}
@@ -1606,7 +836,6 @@ LED & 每下切換（toggle） & 連打兩下時燈又暗回去，看不出來 &
 \end{columns}
 \end{frame}
 
-% ================================================================= 33 references
 \begin{frame}{參考資料}
 \scriptsize
 \begin{enumerate}
@@ -1621,7 +850,6 @@ LED & 每下切換（toggle） & 連打兩下時燈又暗回去，看不出來 &
 \end{enumerate}
 \end{frame}
 
-% ================================================================= 34 demo
 {\setbeamertemplate{footline}{}
 \begin{frame}
 \vfill
@@ -1635,149 +863,56 @@ LED & 每下切換（toggle） & 連打兩下時燈又暗回去，看不出來 &
 \vfill
 \end{frame}}
 
-% ================================================================= backup Q&A
-{\setbeamertemplate{footline}{}
-\begin{frame}
-\vfill
-\begin{center}
-{\fontsize{30}{34}\selectfont\bfseries 備用：可能被問的問題}\par\vspace{0.5em}
-{\color{taikored}\rule{3cm}{2pt}}\par\vspace{0.8em}
-{\small\color{quiet} 報告時不用放；被問到時翻到這裡}
-\end{center}
-\vfill
-\end{frame}}
-
-\newcommand{\Q}[1]{\par\smallskip\noindent{\color{taikored}\textbf{Q：}}\textbf{#1}\par\nopagebreak\noindent}
-
-\begin{frame}{Q\&A（一）：整體與課程技術}
+\begin{frame}{備用 Q\&A（一）：系統與硬體}
 \scriptsize
 \Q{跟歷屆「空氣爵士鼓」差在哪？}
-爵士鼓打到就響、沒有對錯。我們多了：(1) 自製遊戲與譜面；(2) 時間判定（±50 ms 才是良，所以要控制延遲與抖動）；(3) 同一支鼓棒分兩種打法。
-\Q{哪裡用到 RTOS？為什麼要用？}
-三個 task（取樣、偵測、BLE）＋ 兩個 queue ＋ 一個 semaphore。不用 RTOS 的話，BLE 等 SPI 或連線事件時會卡住整個迴圈，取樣就會漏。
-\Q{哪裡用到中斷？}
-感測器每筆資料好了就拉 INT1 → EXTI 中斷 → 記時間、叫醒取樣 task。BlueNRG 有事件時也用中斷通知。
-\Q{為什麼用 BLE，不用 WiFi？}
-板子有 WiFi 模組，但 WiFi 要有 AP、連線較複雜、耗電較高；BLE 是點對點、低功耗，HW4 已經做過 GATT server，打擊事件又很小（19 bytes）。
-\Q{為什麼不用手機？}
-電腦開發和除錯方便（Python、pygame、紀錄檔），畫面大適合 demo。換成手機只要改電腦端，板子不用動。
-\end{frame}
-
-\begin{frame}{Q\&A（二）：硬體與 RTOS}
-\scriptsize
-\Q{CPU 時脈多少？演算法會不會太慢？}
-80 MHz。偵測每筆約 100 個 cycle（約 1.3 µs），取樣間隔是 2.4 ms，遠遠夠用。
-\Q{queue 會不會滿、會不會漏資料？}
-sampleQueue 32 筆（約 77 ms），hitQueue 16 筆；滿了會計數。實測取樣率 416–420 Hz、計數都是 0。
-\Q{為什麼只讓一個 task 碰 BlueNRG？}
-BlueNRG 的 SPI／HCI 不能兩個 task 同時呼叫；全部交給 TASK\_BLE，就不需要 mutex，也不會優先權反轉。
-\Q{stack 給多少？}
-SENSOR 2 KB、DSP 4 KB、BLE 4 KB。
-\Q{供電？電池能用多久？}
-行動電源接 CN9（JP4 跳 5–6）。我們沒有量測功耗；demo 時一個行動電源用整天沒問題。
-\Q{兩塊板子會不會互相干擾？}
-不會。各自一條 BLE 連線，電腦依 BLE 位址分辨；每支鼓棒的時鐘同步也各自做。
-\end{frame}
-
-\begin{frame}{Q\&A（三）：偵測演算法}
-\scriptsize
-\Q{為什麼不直接看加速度的方向分咚咔？}
-那是第一版，只有 71\%。斜著打、咚咔交替時，鼓棒停下的角度很斜，方向分不清；旋轉軸不受鼓棒傾斜影響。
-\Q{門檻（2500 / 2100 mg）怎麼決定的？}
-用 LOG 模式錄資料、在電腦上 replay 試不同門檻，再實際玩：咔 1800 太敏感（晃一下就觸發）、2500 太難打，所以 2100。
-\Q{為什麼用 0.5 當咚咔分界？}
-$|\cos| = 0.5$ 就是旋轉軸和垂直方向夾 60°，大約在點頭（0°…水平軸，$|\cos| \approx 0$）和搖頭（垂直軸，$|\cos| \approx 1$）中間；實際上校準後由每個人的資料決定。
-\Q{有沒有用 FFT、濾波器、機器學習？}
-板子上沒有，只有一階低通（重力）、峰值偵測和向量運算，夠快也好解釋。電腦端的個人校準是最近中心法，不是深度學習；譜面產生有用 FFT（STFT）。
-\Q{打擊時間為什麼不是「確認的時間」？}
-確認要等峰值過後約 10 ms；我們送的是峰值的時間戳，所以這 10 ms 不影響判定。
-\Q{連打最快可以多快？}
-咚之後 80 ms 不觸發，所以同一支鼓棒最快約每 80 ms 一下；兩支輪流可以更快。160 BPM 的 16 分音符（94 ms）接近極限。
-\end{frame}
-
-\begin{frame}{Q\&A（四）：校準與判定}
-\scriptsize
-\Q{咚咔是在板子判斷還是電腦？}
-兩邊都有：板子用固定規則先判一次一起送出；電腦用個人校準再判一次，以電腦的為準。沒有校準資料時用板子的。
-\Q{校準為什麼要「靜止」？}
-要讓板子量到純粹的重力，知道「上面」在哪；靜止時加速度計只量到重力。
-\Q{校準只有 10 下夠嗎？}
-每支鼓棒每種 5 下取中位數，打歪一兩下也不影響。離線模擬和實際遊戲都從約 84–87\% 提升到 93\%。
-\Q{如果玩到一半「上面」又歪了？}
-遊戲中手不會真的靜止，所以「上面」不會更新、維持校準時的值；下一首歌前會再校準。
-\Q{良可不可的標準怎麼定？}
-參考太鼓之達人：良 ±50 ms、可 ±100 ms，晚 100–130 ms 不可。空中揮動容易誤觸，所以太早和打錯鼓不算 MISS。
-\Q{大音符的時間怎麼算？}
-兩支在 40 ms 內都打到才成立，時間取兩下的平均。
-\end{frame}
-
-\begin{frame}{Q\&A（五）：BLE 與延遲}
-\scriptsize
-\Q{整體延遲多少？}
-板上峰值到確認約 10 ms；BLE 等 connection event 0–30 ms；但判定用板子的時間戳，所以延遲只影響畫面和音效，不影響良可不可。
-\Q{時鐘同步為什麼取最小值，不取平均？}
-延遲只會讓封包「晚到」不會「早到」。最小值那一下幾乎沒排隊，最接近真正的時鐘差；平均會被排隊時間拉大。
-\Q{板子和電腦的時鐘速度不一樣（漂移）怎麼辦？}
-只用最近 200 下（約幾分鐘）的最小值，所以時鐘慢慢漂移也會被追上。
-\Q{會不會掉包？}
-每下有序號，電腦統計掉包數；測試 0 掉包。BLE 本身也有重傳。
+爵士鼓打到就響、沒有對錯；我們多了自製遊戲與譜面、±50 ms 的時間判定、同一支鼓棒分兩種打法。
+\Q{咚咔在板子還是電腦判斷？}
+兩邊都有：板子用固定規則先判、一起送出；電腦用個人校準再判，以電腦為準；沒校準時用板子的。
+\Q{哪裡用到 RTOS／中斷？}
+三個 task ＋ 兩個 queue ＋ 一個 semaphore；感測器 data-ready 中斷記時間、叫醒取樣 task。不用 RTOS 的話 BLE 卡住時取樣會漏。
+\Q{為什麼用 BLE 不用 WiFi？為什麼不用手機？}
+BLE 點對點、低功耗、不用 AP，HW4 做過；打擊事件只有 19 bytes。電腦開發除錯方便，換手機只要改電腦端。
+\Q{CPU 夠快嗎？會不會漏資料？}
+80 MHz，偵測每筆約 100 cycle（1.3 µs），取樣間隔 2.4 ms。實測取樣率 416–420 Hz，queue 與中斷的漏資料計數都是 0。
+\Q{兩塊板子會互相干擾嗎？電池多久？}
+各自一條 BLE 連線、各自時鐘同步，不會。功耗沒量；行動電源 demo 一整天沒問題。
 \Q{斷線怎麼辦？}
-目前不會自動重連，要重開遊戲（板子會繼續廣播）。這是未來要做的。
-\Q{為什麼不用邏輯分析儀量延遲？}
-有預留 D8 腳位可以量；但 DWT 已經是 µs 精度，量出來的延遲遠小於判定窗口，我們把時間花在準確率上。
+目前不會自動重連，要重開遊戲（板子會繼續廣播），是未來工作。
 \end{frame}
 
-\begin{frame}{Q\&A（六）：譜面與音樂}
+\begin{frame}{備用 Q\&A（二）：偵測與校準}
 \scriptsize
-\Q{譜面是手寫的嗎？}
-不是，\texttt{auto\_chart.py} 從音樂自動產生（Demo 是手寫的）。產生後可以直接改文字檔微調。
-\Q{怎麼知道歌的 BPM？}
-從鼓聲的規律找：自相關找大概的週期，再用梳狀濾波細調 BPM 和第一拍的位置。
-\Q{咚咔怎麼決定放哪一種？}
-低頻的大鼓 → 咚；小鼓和鈸 → 咔。鈸的權重只有 0.4，不然會全部跟著 hi-hat 走。
-\Q{為什麼跟著鼓聲，不跟人聲？}
-做過人聲版，最後選鼓聲：鼓聲是歌的節奏骨架，也最接近太鼓本來的玩法。
-\Q{簡單和困難差在哪？}
-音符密度（每秒 1.5 vs 2.3 個）、最多連續幾個（3 vs 4），困難多 28 組 16 分音符連打。
-\Q{音樂有版權問題嗎？}
-下載的歌只在自己電腦 demo，沒有放上 GitHub；repo 裡只有程式合成的 Demo 配樂。
-\Q{捲動速度怎麼決定？}
-一拍固定 250 像素，速度跟 BPM 成正比，快歌捲得快。
+\Q{為什麼不直接看加速度方向分咚咔？}
+那是第一版，只有 71\%：斜著打、咚咔交替時方向很斜。旋轉軸（點頭 vs 搖頭）不受鼓棒傾斜影響。
+\Q{門檻 2500／2100 mg、分界 0.5 怎麼來的？}
+LOG 模式錄資料、在電腦 replay 試不同值再實際玩：咔 1800 太敏感、2500 太難打。$|\cos|$ = 0.5 是旋轉軸和垂直夾 60°，在點頭與搖頭中間；校準後由每個人的資料決定。
+\Q{有用 FFT、濾波器、機器學習嗎？}
+板子上只有一階低通（重力）、峰值偵測、向量運算。個人校準是最近中心法（中位數＋距離），不是深度學習。譜面產生有用 STFT。
+\Q{提案的 CMSIS-DSP FIR、q15 比較呢？}
+FIR 高通會濾掉重力，但我們需要重力知道「上面」，所以改成估計重力再相減；沒有 FIR 也就沒有 q15 比較，偵測改成全整數運算。
+\Q{校準為什麼要靜止？10 下夠嗎？}
+靜止時加速度計只量到重力，才知道「上面」。每種 5 下取中位數，打歪一兩下不影響；實測 84\% → 93\%。
+\Q{連打最快多快？}
+同一支\don 之後 80 ms 不觸發；160 BPM 的 16 分音符（94 ms）接近極限，兩支輪流可以更快。
 \end{frame}
 
-\begin{frame}{Q\&A（七）：數據、驗證、其他}
+\begin{frame}{備用 Q\&A（三）：延遲、遊戲、數據}
 \scriptsize
-\Q{準確率怎麼算的？正確答案從哪來？}
-每一下會對應到一個音符；那個音符是咚還是咔就是正確答案。算我們分對的比例。
-\Q{數據有多少？}
-143 場遊戲、13090 下打擊，9979 下對應到音符；v5 有 4808 下。
-\Q{為什麼第四版比第三版低？}
-第四版的資料包含兩支一起打、換不同人打，比第三版難；也因此發現每個人打法不同，做了個人校準。
-\Q{最難的問題是什麼？}
-「上面」估計會漂：打一陣子咚全變咔、停一下又好，看起來很隨機。從紀錄發現咔的急停方向和咚一模一樣，才知道是重力估計歪了。
-\Q{怎麼測試演算法？}
-26 個單元測試（合成的揮動資料）＋ 用錄下的真實資料 replay ＋ 遊戲紀錄統計。
-\Q{有用 AI 幫忙嗎？}
-有。程式撰寫、除錯和文件有使用 AI 工具輔助；系統設計方向、測試、調整參數與實際遊玩由我們進行（報告有寫使用聲明）。
-\Q{如果再做下去？}
-斷線自動重連、左右手存進 flash、提高取樣率支援更快連打、板子直接播音效。
-\end{frame}
-
-
-\begin{frame}{Q\&A（八）：為什麼跟提案不一樣}
-\scriptsize
-\Q{提案說要用 CMSIS-DSP 的 FIR（HW7），為什麼沒用？}
-FIR 高通會把重力濾掉，但我們需要重力來知道「上面」、分咚咔。直接估計重力再相減，一次得到兩個資訊，運算也更少（每筆約 100 cycle）。
-\Q{為什麼不用 Timer 中斷取樣？}
-Timer 和感測器的時鐘不同步，會讀到舊資料或重複讀。用感測器的 data-ready 中斷，資料好了才讀，時間戳也最準。
-\Q{提案的 q15 vs float32 比較呢？}
-沒有 FIR 就沒有比較的對象；偵測演算法本身改成全整數運算（只有算夾角用一點浮點）。
-\Q{提案說要量端到端延遲，做了嗎？}
-改用另一種方式：判定用板子的時間戳，所以端到端延遲不影響判定；時間誤差從遊戲紀錄統計（中位數 +4 ms，88\% 在 ±50 ms 內）。
-\Q{提案說要 7.5 ms 連線間隔？}
-macOS 決定連線間隔，實際約 15 ms，我們改不了；改用時鐘同步解決。
-\Q{目標「漏打、誤觸 $<$ 5\%」達成了嗎？}
-沒有單獨量漏打率（空中揮動沒有標準答案）；從判定結果看，v5 良＋可共 4393 下，被忽略的太早 45 下、打錯鼓 341 下。
+\Q{整體延遲多少？為什麼不用邏輯分析儀？}
+峰值到確認約 10 ms，BLE 等待 0–30 ms，但判定用板子時間戳，所以只影響畫面音效。DWT 已是 µs 精度、延遲遠小於判定窗口，時間花在準確率上（有預留 D8 腳位可量）。
+\Q{時鐘同步為什麼取最小值？時鐘漂移呢？}
+延遲只會讓封包晚到，最小值最接近真正時鐘差；只用最近 200 下，慢慢漂移也追得上。
+\Q{會掉包嗎？}
+每下有序號，電腦統計掉包，測試 0；BLE 本身也會重傳。
+\Q{準確率怎麼算？正確答案哪來？}
+每一下對應到一個音符，那個音符是咚還是咔就是答案。143 場、13090 下，v5 有 4808 下。
+\Q{為什麼 v4 比 v3 低？}
+v4 包含兩支一起打、換不同人打，比較難；也因此發現每人打法不同，做了個人校準。
+\Q{譜面手寫嗎？為什麼跟鼓聲不跟人聲？音樂版權？}
+從音樂自動產生（Demo 手寫）。試過人聲版，鼓聲才是節奏骨架、也最像太鼓。下載的歌只在自己電腦 demo，GitHub 上只有合成的 Demo 配樂。
+\Q{怎麼測試？有用 AI 嗎？}
+26 個單元測試 ＋ 錄下的資料 replay ＋ 遊戲紀錄統計。程式、除錯與文件有用 AI 輔助，設計方向、測試、調參與實際遊玩由我們進行。
 \end{frame}
 
 \end{document}
