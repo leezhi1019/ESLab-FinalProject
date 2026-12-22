@@ -7,8 +7,10 @@ EE3021 電工實驗（嵌入式系統）期末專題。兩塊 STM32 B-L475E-IOT0
 ## 期末文件
 
 - 書面報告：[`docs/final/report.pdf`](docs/final/report.pdf)（動機、作法、成果、參考資料）
-- 簡報：[`docs/final/slides_final.pdf`](docs/final/slides_final.pdf)
-- 簡報講稿（逐頁照念）：[`docs/final/script_final.pdf`](docs/final/script_final.pdf)
+- 簡報（三個版本）：
+  - 最終版 32 頁：[`slides_v3_32p.pdf`](docs/final/slides_v3_32p.pdf)，講稿 [`script_v3_32p.pdf`](docs/final/script_v3_32p.pdf)
+  - 詳細版 64 頁（含程式碼與完整 Q&A）：[`slides_v2_64p.pdf`](docs/final/slides_v2_64p.pdf)，講稿 [`script_v2_64p.pdf`](docs/final/script_v2_64p.pdf)
+  - 初版 14 頁：[`slides_v1_14p.pdf`](docs/final/slides_v1_14p.pdf)
 - Demo 影片：（上傳後填入 YouTube 連結）
 - 問答整理：[`docs/FAQ.md`](docs/FAQ.md)（也收在報告附錄 B）
 

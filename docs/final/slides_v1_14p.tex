@@ -1,0 +1,359 @@
+% AirTaiko final presentation -- compile with XeLaTeX (latexmk -xelatex slides_final.tex)
+\documentclass[aspectratio=169, 12pt]{beamer}
+\usepackage{fontspec}
+% Mac (MacTeX): xeCJK with Times New Roman + Kaiti TC.
+% A TeX without xeCJK (small TeX Live): one CJK font for everything + Chinese line breaking.
+\IfFileExists{ctexhook.sty}{%
+  \usepackage{xeCJK}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}\setsansfont{Times New Roman}}
+    {\setmainfont{TeX Gyre Termes}\setsansfont{TeX Gyre Termes}}
+  \IfFontExistsTF{Kaiti TC}{%
+    \setCJKmainfont[AutoFakeBold=4, AutoFakeSlant=0.2]{Kaiti TC}
+    \setCJKsansfont[AutoFakeBold=4, AutoFakeSlant=0.2]{Kaiti TC}
+    \setCJKmonofont{Kaiti TC}}{%
+    \setCJKmainfont[AutoFakeBold=2]{Noto Serif CJK TC}
+    \setCJKsansfont[AutoFakeBold=2]{Noto Serif CJK TC}
+    \setCJKmonofont{Noto Sans CJK TC}}
+}{%
+  \setmainfont{Noto Serif CJK TC}[BoldFont={* Bold}, ItalicFont={*}, ItalicFeatures={FakeSlant=0.2}]
+  \setsansfont{Noto Serif CJK TC}[BoldFont={* Bold}, ItalicFont={*}, ItalicFeatures={FakeSlant=0.2}]
+  \setmonofont{Noto Sans CJK TC}[Scale=0.9]
+  \XeTeXlinebreaklocale "zh"
+  \XeTeXlinebreakskip = 0pt plus 1pt
+}
+\usepackage{booktabs, tabularx, array, graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
+\graphicspath{{../figures/}}
+
+\definecolor{taikored}{RGB}{200,45,35}
+\definecolor{taikoblue}{RGB}{40,110,190}
+\definecolor{ink}{RGB}{35,35,40}
+\definecolor{quiet}{RGB}{110,110,118}
+\definecolor{good}{RGB}{47,143,79}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=taikored}
+\setbeamerfont{frametitle}{size=\Large, series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace{0.6em}\insertframetitle\par\vspace{0.15em}{\color{taikored}\rule{2.2cm}{2pt}}}
+\setbeamertemplate{itemize items}{\color{taikored}$\bullet$}
+\setbeamertemplate{footline}{\hfill{\scriptsize\color{quiet}AirTaiko\quad\insertframenumber/\inserttotalframenumber}\hspace{1.2em}\vspace{0.8em}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+\newcommand{\don}{{\color{taikored}\textbf{咚}}}
+\newcommand{\ka}{{\color{taikoblue}\textbf{咔}}}
+
+\begin{document}
+
+% ---------------------------------------------------------------- 1 title
+{\setbeamertemplate{footline}{}
+\begin{frame}
+\vfill
+{\fontsize{40}{44}\selectfont\bfseries AirTaiko}\par\vspace{0.4em}
+{\large 以兩塊 STM32 IoT Node 作為無線鼓棒的太鼓節奏遊戲}\par
+{\color{taikored}\rule{3cm}{2pt}}\par\vspace{1.2em}
+{\color{quiet} 李健誌、黃琮堡、莊景皓}\par
+{\small\color{quiet} 電工實驗（嵌入式系統）EE3021　期末專題}\par
+{\small\color{quiet}\texttt{github.com/leezhi1019/ESLab-FinalProject}}
+\vfill
+\end{frame}}
+
+% ---------------------------------------------------------------- 2 motivation
+\begin{frame}{動機與目標}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\textbf{動機}
+\begin{itemize}\small
+\item 太鼓達人需要實體鼓；我們想只用手上的板子，在空中就能玩。
+\item 歷屆有「空氣爵士鼓」：打到就發聲，沒有判定，也不分打法。
+\item 節奏遊戲對\textbf{延遲}和\textbf{分類錯誤}都很敏感，剛好考驗嵌入式系統的即時性。
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{目標}
+\begin{itemize}\small
+\item 兩塊 STM32 當左右鼓棒，在板子上即時偵測敲擊、分出 \don（往下打）與 \ka（往側邊打）。
+\item 用 BLE 送出打擊事件，自製遊戲依時間判定 良／可／不可。
+\item 判定誤差遠小於「良」的 ±50 ms；分類準確率 $>$ 90\%。
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 3 what it looks like
+\begin{frame}{成品}
+\begin{columns}[c]
+\begin{column}{0.62\textwidth}
+\includegraphics[width=\linewidth]{ui_play.png}\par\vspace{0.3em}
+{\scriptsize\color{quiet} 遊戲畫面：音符依 BPM 捲動；左邊的鼓顯示哪支鼓棒、打了\don 或\ka；右下是最近 30 下的時間誤差。}
+\end{column}
+\begin{column}{0.36\textwidth}
+\includegraphics[width=\linewidth]{ui_calibration.png}\par\vspace{0.2em}
+{\scriptsize\color{quiet} 每首歌前的校準：靜止 3 秒，每支鼓棒各打 5 下\don、5 下\ka。}
+\vspace{0.6em}
+\begin{itemize}\scriptsize
+\item 6 首歌、簡單／困難兩種難度
+\item 譜面從音樂的鼓聲自動產生
+\item 大音符要兩支鼓棒一起打
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 4 architecture
+\begin{frame}{系統架構}
+\begin{center}
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[font=\small,
+  blk/.style={draw, rounded corners=3pt, minimum width=2.5cm, minimum height=1.15cm, align=center, fill=white},
+  hot/.style={blk, draw=taikored, fill=taikored!8, line width=0.9pt},
+  arr/.style={-{Stealth[length=2.2mm]}, thick},
+  lbl/.style={font=\scriptsize, text=quiet}]
+\node[blk] (imu) {\textbf{LSM6DSL}\\[-1pt]{\footnotesize 416 Hz, I2C}};
+\node[blk, right=1.35cm of imu] (sen) {\textbf{TASK\_SENSOR}\\[-1pt]{\footnotesize High}};
+\node[hot, right=1.35cm of sen] (dsp) {\textbf{TASK\_DSP}\\[-1pt]{\footnotesize 偵測、分類}};
+\node[blk, right=1.35cm of dsp] (ble) {\textbf{TASK\_BLE}\\[-1pt]{\footnotesize notify}};
+\begin{scope}[on background layer]
+\node[draw=quiet!50, fill=black!3, rounded corners=4pt, inner sep=8pt, fit=(imu)(sen)(dsp)(ble),
+  label={[anchor=south west, font=\small\bfseries]north west:每支鼓棒：STM32L475 + FreeRTOS（兩塊相同）}] (stm) {};
+\end{scope}
+\draw[arr] (imu) -- node[lbl, above]{EXTI} (sen);
+\draw[arr] (sen) -- node[lbl, above]{queue} (dsp);
+\draw[arr] (dsp) -- node[lbl, above]{queue} (ble);
+\node[blk, below=1.5cm of imu, xshift=0.6cm] (link) {\textbf{BLE 連線}\\[-1pt]{\footnotesize 時鐘同步}};
+\node[hot, right=1.35cm of link] (model) {\textbf{個人校準}\\[-1pt]{\footnotesize 重新分\don\ka}};
+\node[blk, right=1.35cm of model] (judge) {\textbf{判定}\\[-1pt]{\footnotesize 良／可／不可}};
+\node[blk, right=1.35cm of judge] (ui) {\textbf{pygame}\\[-1pt]{\footnotesize 畫面、音樂}};
+\begin{scope}[on background layer]
+\node[draw=quiet!50, fill=black!3, rounded corners=4pt, inner sep=8pt, fit=(link)(model)(judge)(ui),
+  label={[anchor=north west, font=\small\bfseries]south west:Mac：Python（bleak + pygame）}] {};
+\end{scope}
+\draw[arr] (ble.south) |- ++(0,-0.75) -| node[lbl, pos=0.25, above]{HIT 事件 19 bytes（鼓棒、種類、力道、時間戳、特徵）} (link.north);
+\draw[arr] (model) -- (judge); \draw[arr] (link) -- (model); \draw[arr] (judge) -- (ui);
+\end{tikzpicture}}
+\end{center}
+\vspace{-0.3em}
+{\small 偵測在板子上做，BLE 只傳打擊事件；遊戲用板子的時間戳判定，BLE 的延遲抖動不影響判定。}
+\end{frame}
+
+% ---------------------------------------------------------------- 5 course technologies
+\begin{frame}{用到的課程技術}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+\textbf{RTOS 多工} & FreeRTOS（CMSIS-RTOS2）三個 task，優先權 High／AboveNormal／Normal；task 之間用 \texttt{osMessageQueue}，中斷用 \texttt{osSemaphore} 叫醒取樣 task \\
+\textbf{中斷} & 感測器 data-ready → EXTI11 → semaphore；USER 鍵 EXTI 切換 LOG 模式 \\
+\textbf{無線通訊} & BlueNRG-MS（SPI）自訂 GATT service：HIT（notify，每一下一筆）、CONFIG（write：調門檻、下校正指令） \\
+\textbf{輸入／輸出} & I2C 400 kHz 讀 LSM6DSL；UART 115200 輸出狀態與二進位原始資料；LED 每下閃燈；GPIO D8 標記處理時間 \\
+\textbf{計時} & DWT cycle counter：中斷當下記 µs 時間戳，打擊時間取加速度峰值 \\
+\textbf{電腦端} & BLE central（bleak）、時鐘同步、pygame 遊戲、音樂分析自動產生譜面 \\
+\bottomrule
+\end{tabularx}
+\par\vspace{0.4em}
+{\scriptsize\color{quiet} 延伸自 HW1（RTOS）、HW4（BLE GATT server）、HW5（計時與量測）、HW6（中斷與取樣）}
+\end{frame}
+
+% ---------------------------------------------------------------- 6 hit detection
+\begin{frame}{板子上的敲擊偵測}
+\begin{columns}[T]
+\begin{column}{0.56\textwidth}
+\vspace{-0.5em}空中「敲」= 揮動中突然\textbf{急停}：
+\begin{enumerate}\footnotesize
+\item 扣掉重力看 $|a-g|$，超過門檻（\don 2500 mg、\ka 2100 mg）就追蹤尖峰。
+\item \textbf{峰值的時間}當作打擊時間，輕敲重敲時間一致；峰值後約 10 ms 確認。
+\item 陀螺儀檢查轉動\textbf{正在停下}，排除「開始揮」的尖峰。
+\item 看被煞住的旋轉軸：繞水平軸（點頭）→ \don，繞垂直軸（搖頭）→ \ka。
+\item 防重複：\don 後 80 ms 不觸發；\ka 後反方向的「收回」不算；\ka 要真的揮過（$>$300 dps）。
+\end{enumerate}
+\end{column}
+\begin{column}{0.42\textwidth}
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize]
+\draw[->, quiet] (0,0) -- (5,0) node[right]{$t$};
+\draw[->, quiet] (0,0) -- (0,2.6) node[above]{$|a-g|$};
+\draw[dashed, taikored] (0,1.3) -- (4.8,1.3) node[above left]{門檻};
+\draw[thick, taikoblue] plot[smooth] coordinates {(0,0.15) (1,0.3) (1.6,0.45) (2.1,1.6) (2.4,2.3) (2.7,1.4) (3.1,0.4) (4,0.2) (4.8,0.15)};
+\draw[dotted] (2.4,2.3) -- (2.4,0) node[below]{打擊時間};
+\draw[<->, quiet] (2.45,2.45) -- (2.95,2.45) node[right]{確認 $\approx$10 ms};
+\end{tikzpicture}
+\end{center}
+\vspace{0.3em}
+{\scriptsize 416 Hz 取樣、±16 g、±2000 dps；演算法是純 C，可以在電腦上用錄下來的資料重跑、跑單元測試（29 個）。}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 7 evolution
+\begin{frame}{咚咔分類：五個版本}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+\includegraphics[width=\linewidth]{fig_accuracy.png}
+\end{column}
+\begin{column}{0.48\textwidth}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+v1 & 看急停時加速度的方向。斜著打就分錯 \\
+v2 & 改看揮動的旋轉軸。咚咔交替時，咚混到「從側邊收回」的轉動 \\
+v3 & 只看\textbf{被煞住}的轉動，持續中的橫向動作會抵消 \\
+v4 & 重力只在\textbf{真正靜止}時更新：以前打一陣子「上面」就歪掉，咚全變咔 \\
+v5 & 加上\textbf{個人校準}（下一頁） \\
+\bottomrule
+\end{tabularx}
+\par\vspace{0.4em}
+每一版都是用遊戲紀錄找出錯在哪裡，再改演算法。
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 8 calibration
+\begin{frame}{個人校準：每首歌前 10 下}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\vspace{-0.6em}
+\textbf{問題}
+\begin{itemize}\footnotesize
+\item 板子只記得\textbf{最後一次靜止}時的「上面」，放下再拿起就可能錯。
+\item 每個人的打法不同：有人的\don 比較斜，有人的\ka 帶點往下。
+\end{itemize}
+\textbf{作法}
+\begin{enumerate}\footnotesize
+\item 靜止 3 秒：遊戲經 BLE 寫校正指令，板子取 0.3 秒平均當「上面」。
+\item 每支各打 5 下\don、5 下\ka：記下旋轉軸、加速度方向、揮動軸的中位數。
+\item 之後每一下看比較像自己的\don 還是\ka（最近中心）。
+\end{enumerate}
+\end{column}
+\begin{column}{0.46\textwidth}
+\begin{center}
+{\small 同一批 4808 下打擊}\par\vspace{0.4em}
+\begin{tikzpicture}[font=\small, yscale=0.75]
+\fill[quiet!45] (0,0) rectangle (1.2,2.51); \node[above] at (0.6,2.51) {83.7\%};
+\fill[good] (2,0) rectangle (3.2,2.79); \node[above] at (2.6,2.79) {\textbf{92.9\%}};
+\draw (-0.3,0) -- (3.5,0);
+\node[below, align=center, font=\scriptsize] at (0.6,0) {板子的\\固定規則};
+\node[below, align=center, font=\scriptsize] at (2.6,0) {個人校準};
+\end{tikzpicture}
+\end{center}
+\vspace{0.3em}
+{\scriptsize 不用重新燒錄：判斷在電腦上做，\\板子照常偵測「有沒有敲」。}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 9 timing
+\begin{frame}{時間準不準}
+\begin{columns}[c]
+\begin{column}{0.56\textwidth}
+\includegraphics[width=\linewidth]{fig_timing.png}
+\end{column}
+\begin{column}{0.42\textwidth}
+\footnotesize
+\begin{itemize}
+\item 打擊時間 = 加速度峰值，在中斷裡用 DWT 記 µs 時間戳。
+\item \textbf{時鐘同步}：電腦記住「到達時間 − 板子時間」最近 200 筆的最小值，把板子時間換成電腦時間。
+\item BLE 抖動：中位數 0 ms，95\% $<$ 12.5 ms；判定用板子時間，不受影響。
+\item 8828 下：誤差中位數 \textbf{+4 ms}，\textbf{88\%} 在 ±50 ms（良）內。
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 10 game
+\begin{frame}{遊戲與譜面}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\textbf{判定}
+\begin{itemize}\footnotesize
+\item 良 ±50 ms、可 ±100 ms，晚 130 ms 以上算 MISS。
+\item 太早或打錯鼓：忽略，音符保留，誤觸不會直接 MISS。
+\item 大音符：兩支鼓棒 40 ms 內一起打才算，分數加倍。
+\item 左右手由遊戲依 BLE 位址分配，可對調、會記住。
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{從音樂自動產生譜面}
+\begin{itemize}\footnotesize
+\item 自相關找 BPM，梳狀濾波對齊拍子。
+\item 中值濾波分離打擊聲（HPSS）：大鼓 → \don，小鼓、鈸 → \ka；最重的重拍放大音符。
+\item 簡單／困難兩種密度，困難加 16 分音符連打。
+\item 音符間距固定、流速跟 BPM 走，畫面節奏跟音樂一致。
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 11 results
+\begin{frame}{成果}
+\begin{center}
+\begin{tikzpicture}[font=\small,
+  box/.style={draw=quiet!40, rounded corners=4pt, minimum width=3.2cm, minimum height=2.1cm, text width=3.1cm, align=center, fill=white}]
+\node[box] (a) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 92.9\%}\\[4pt]咚咔分類準確率\\{\scriptsize\color{quiet} 4808 下（第一版 71\%）}};
+\node[box, right=0.15cm of a] (b) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 88\%}\\[4pt]落在「良」±50 ms\\{\scriptsize\color{quiet} 誤差中位數 +4 ms}};
+\node[box, right=0.15cm of b] (c) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 12.5 ms}\\[4pt]BLE 抖動 95 百分位\\{\scriptsize\color{quiet} 13090 次 notify}};
+\node[box, right=0.15cm of c] (d) {{\fontsize{19}{22}\selectfont\color{good}\bfseries $\approx$10 ms}\\[4pt]峰值 → 確認打擊\\{\scriptsize\color{quiet} 板上處理}};
+\end{tikzpicture}
+\end{center}
+\vspace{0.6em}
+\begin{itemize}\small
+\item 數據來自 143 場實際遊戲紀錄（13090 下），用 \texttt{tools/analyze\_logs.py} 自動計算。
+\item 兩支鼓棒同時連線，開機即廣播；遊戲雙擊 \texttt{AirTaiko.command} 啟動、自動連線。
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 12 lessons
+\begin{frame}{遇到的困難與心得}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+\textbf{困難}
+\begin{itemize}\footnotesize
+\item 「上面」的估計會漂：揮動時的加速度被當成重力 → 只在靜止時更新 + 開局校正。
+\item 一個動作裡同時有好幾種轉動（揮下＋收回）→ 只看被煞住的那一段。
+\item \ka 揮出去、收回來被算兩下；隨便晃也算\ka → 方向與揮速條件。
+\item 兩塊板子同名、按鍵選左右不可靠 → 改由電腦依 BLE 位址分配。
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{心得}
+\begin{itemize}\footnotesize
+\item 先把\textbf{每一下都記錄下來}（特徵、判定、誤差），問題才看得出來；五個版本都是從紀錄找到原因。
+\item 偵測放板子、判斷放電腦：板上即時、電腦好改。
+\item 時間戳在中斷當下記錄，加上時鐘同步，無線的延遲就不影響遊戲。
+\end{itemize}
+\textbf{未來}
+\begin{itemize}\footnotesize
+\item 斷線自動重連；左右手存進 flash；連打更快的偵測。
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 13 references
+\begin{frame}{參考資料}
+\scriptsize
+\begin{enumerate}
+\item STMicroelectronics, \emph{UM2153: Discovery kit for IoT node (B-L475E-IOT01A) user manual}.
+\item STMicroelectronics, \emph{LSM6DSL iNEMO inertial module datasheet} (DS11896).
+\item STMicroelectronics, \emph{BlueNRG-MS programming guidelines} (PM0237) 與 SensorDemo / BLESensor 範例。
+\item FreeRTOS 與 Arm CMSIS-RTOS v2 API 文件。
+\item D. FitzGerald, ``Harmonic/percussive separation using median filtering,'' \emph{DAFx-10}, 2010.
+\item E. D. Scheirer, ``Tempo and beat analysis of acoustic musical signals,'' \emph{JASA} 103(1), 1998.
+\item bleak（Python BLE 函式庫）、pygame。
+\item 課程 HW1、HW4、HW5、HW6 講義與範例程式；遊戲玩法參考《太鼓之達人》。
+\end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------- 14 demo
+{\setbeamertemplate{footline}{}
+\begin{frame}
+\vfill
+\begin{center}
+{\fontsize{36}{40}\selectfont\bfseries Demo}\par\vspace{0.5em}
+{\color{taikored}\rule{3cm}{2pt}}\par\vspace{1em}
+{\color{quiet} 影片：\texttt{（填入 YouTube 連結）}}\par\vspace{0.3em}
+{\small\color{quiet}\texttt{github.com/leezhi1019/ESLab-FinalProject}}
+\end{center}
+\vfill
+\end{frame}}
+
+\end{document}
