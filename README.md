@@ -7,10 +7,11 @@ EE3021 電工實驗（嵌入式系統）期末專題。兩塊 STM32 B-L475E-IOT0
 ## 期末文件
 
 - 書面報告：[`docs/final/report.pdf`](docs/final/report.pdf)（動機、作法、成果、參考資料）
-- 簡報（三個版本）：
+- 簡報（三個版本，各有 `.tex`／`.pdf`／`.pptx`；`.pptx` 的備忘稿就是講稿）：
   - 最終版 32 頁：[`slides_v3_32p.pdf`](docs/final/slides_v3_32p.pdf)，講稿 [`script_v3_32p.pdf`](docs/final/script_v3_32p.pdf)
   - 詳細版 64 頁（含程式碼與完整 Q&A）：[`slides_v2_64p.pdf`](docs/final/slides_v2_64p.pdf)，講稿 [`script_v2_64p.pdf`](docs/final/script_v2_64p.pdf)
   - 初版 14 頁：[`slides_v1_14p.pdf`](docs/final/slides_v1_14p.pdf)
+- 報告與講稿另有 Word 版（`.docx`）方便修改；LaTeX 是主要版本，轉檔工具在 `tools/beamer2pptx/`。
 - 問答整理：[`docs/FAQ.md`](docs/FAQ.md)（也收在報告附錄 B）
 
 ## 怎麼玩

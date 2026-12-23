@@ -654,7 +654,7 @@ void StartTaskSensor(void *argument)
 \begin{itemize}\footnotesize
 \item 舊版只要「轉得慢」（$<$ 50 dps）就更新。
 \item 打鼓時手在兩下之間的轉折點也轉得慢，但那時有加速度，被誤當成重力。
-\item 打一陣子後「上面」就歪掉，\don 全部變成\ka，停 2 秒又恢復 —— 看起來像隨機出錯。
+\item 打一陣子後「上面」就歪掉，\don 全部變成\ka，停 2 秒又恢復，看起來像隨機出錯。
 \item 改成嚴格靜止才更新後，遊戲中「上面」維持在最後一次靜止時的值。
 \end{itemize}
 \end{column}
@@ -957,7 +957,7 @@ v4 比 v3 低一點，是因為 v4 的資料包含兩支一起打、換不同人
 \begin{itemize}\footnotesize
 \item 每次重新接上，出錯的方式都不一樣：這次\don 常變\ka，下次又好好的。
 \item 原因一：板子只記得\textbf{最後一次靜止}時的「上面」。放在桌上和拿在手上準備打的姿勢不同，整場就用錯的方向。
-\item 原因二：每個人的打法不同 —— 有人的\don 比較斜，有人的\ka 帶一點往下。固定的 0.5 分界線不一定適合每個人。
+\item 原因二：每個人的打法不同，有人的\don 比較斜，有人的\ka 帶一點往下。固定的 0.5 分界線不一定適合每個人。
 \end{itemize}
 \end{column}
 \begin{column}{0.5\textwidth}
