@@ -152,7 +152,7 @@ Mac 那邊用 Python 寫，bleak 負責 BLE、pygame 負責遊戲。收到打擊
 \slide{課程技術怎麼用在專題}{1 分 30 秒}
 這頁說明課程教的技術，用在我們專題的哪裡。
 \look{逐行}
-\textbf{RTOS 多工}，來自 HW1：FreeRTOS 三個 task，取樣最高、偵測第二、BLE 最低，互不拖累。\textbf{Task 間通訊}：兩個 queue，一個傳樣本、一個傳打擊，加一個 semaphore 讓中斷叫醒取樣 task。\textbf{中斷}來自 HW6：感測器資料好了觸發 EXTI 中斷，記時間戳、叫醒取樣；BLE 晶片有事件也用中斷通知。\textbf{計時}來自 HW5：DWT cycle counter 當微秒時鐘。\textbf{感測器}：I2C 讀 LSM6DSL，416 Hz。\textbf{BLE} 來自 HW4：板子是 GATT server，打擊用 notify 送，設定和校正指令用 write 收；電腦用 Python 的 bleak 連線。\textbf{UART} 印狀態、錄原始資料；\textbf{GPIO} 控制 LED。
+\textbf{RTOS 多工}，來自 HW1：FreeRTOS 三個 task，取樣最高、偵測第二、BLE 最低，互不拖累。\textbf{Task 間通訊}：兩個 queue，一個傳樣本、一個傳打擊，加一個 semaphore 讓中斷叫醒取樣 task。\textbf{中斷}來自 HW6：感測器資料好了觸發 EXTI 中斷，記時間戳、叫醒取樣；BLE 晶片有事件也用中斷通知；按 USER 鍵切換 LOG 模式也是中斷（EXTI13）。\textbf{計時}來自 HW5：DWT cycle counter 當微秒時鐘。\textbf{感測器}：I2C 讀 LSM6DSL，416 Hz。\textbf{BLE} 來自 HW4：板子是 GATT server，打擊用 notify 送，設定和校正指令用 write 收；電腦用 Python 的 bleak 連線。\textbf{UART} 印狀態、錄原始資料；\textbf{GPIO} 控制 LED。
 \look{最下面那句}
 如果被問「哪裡用到 RTOS、中斷、BLE」，就照這句回答：RTOS 是三個 task 加 queue 加 semaphore；中斷是感測器資料好了叫醒取樣；BLE 是打擊用 notify、校正用 write。
 

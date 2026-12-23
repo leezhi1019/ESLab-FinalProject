@@ -74,7 +74,7 @@
 \begin{frame}{大綱}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
-\begin{enumerate}\small
+\begin{enumerate}\footnotesize\itemsep0pt
 \item 名詞小辭典（後面會用到的詞）
 \item 動機、目標、成品、怎麼玩
 \item 硬體與系統架構；板子和電腦各負責什麼
@@ -85,7 +85,7 @@
 \end{enumerate}
 \end{column}
 \begin{column}{0.48\textwidth}
-\begin{enumerate}\small\setcounter{enumi}{7}
+\begin{enumerate}\footnotesize\itemsep0pt\setcounter{enumi}{7}
 \item 個人校準（每首歌前 10 下）
 \item BLE 通訊與時鐘同步
 \item 遊戲：打擊怎麼對到音符、判定規則、左右手
@@ -96,8 +96,8 @@
 \end{enumerate}
 \end{column}
 \end{columns}
-\vspace{0.6em}
-{\small\color{quiet} 每個主題都附上簡化過的程式碼。所有數字都來自 143 場實際遊戲紀錄（11/19–12/17，13090 下打擊），由 \texttt{tools/analyze\_logs.py} 自動計算。最後附「備用 Q\&A」。}
+\vspace{0.3em}
+{\scriptsize\color{quiet} 每個主題都附上簡化過的程式碼。所有數字都來自 143 場實際遊戲紀錄（11/19–12/17，13090 下打擊），由 \texttt{tools/analyze\_logs.py} 自動計算。最後附「備用 Q\&A」。}
 \end{frame}
 
 % ================================================================= glossary 1
@@ -240,12 +240,13 @@ LSM6DSL & I2C2，400 kHz & 6 軸 IMU：加速度 ±16 g、角速度 ±2000 dps�
 BlueNRG-MS & SPI3 ＋ EXTI6 & BLE 4.1 晶片，跑我們自訂的 GATT service，把打擊事件 notify 給電腦；有事件時用 IRQ 腳位通知 MCU \\
 ST-LINK & USB（CN7） & 燒錄、除錯、虛擬序列埠（UART 115200）印狀態和原始資料 \\
 LED、GPIO & GPIO & 每打一下藍色 LED 亮 60 ms；D8 腳位在「偵測到→交給 BLE」期間拉高，可量處理時間 \\
+USER 鍵 & EXTI13 & 按一下切換 LOG／GAME 模式；開機時按住則命名為 TAIKO-R \\
 \bottomrule
 \end{tabularx}
 \par\vspace{0.3em}
 \begin{itemize}\scriptsize
 \item 供電：行動電源接 CN9（USB OTG），JP4 跳到 5–6，就能脫離電腦、拿在手上揮。
-\item 兩塊板子燒\textbf{同一份}韌體；左右手不寫死在板子上，由電腦決定。LOG／GAME 模式由電腦寫 CONFIG 切換。
+\item 兩塊板子燒\textbf{同一份}韌體；左右手不寫死在板子上，由電腦決定。LOG／GAME 模式可按 USER 鍵或由電腦寫 CONFIG 切換。
 \item 沒有加任何外接電路，全部用板上的元件。
 \end{itemize}
 \end{frame}
@@ -345,7 +346,7 @@ LED、GPIO & GPIO & 每打一下藍色 LED 亮 60 ms；D8 腳位在「偵測到�
 \midrule
 \textbf{RTOS 多工} & HW1 & FreeRTOS（CMSIS-RTOS2 介面）：\texttt{osThreadNew} 建三個 task，優先權 High／AboveNormal／Normal；取樣、偵測、BLE 互不拖累。\texttt{main.c} 的 \texttt{StartTaskSensor / StartTaskDSP / StartTaskBLE} \\
 \textbf{Task 間通訊} & HW1 & \texttt{osMessageQueueNew}：sampleQueue（32 筆樣本）、hitQueue（16 筆打擊）；\texttt{osSemaphoreNew}：中斷叫醒取樣 task \\
-\textbf{中斷} & HW6 & LSM6DSL data-ready → PD11 → EXTI15\_10（優先權 5），在 \texttt{HAL\_GPIO\_EXTI\_Callback} 裡記時間、release semaphore；BlueNRG 的 IRQ 走 EXTI6 \\
+\textbf{中斷} & HW6 & LSM6DSL data-ready → PD11 → EXTI15\_10（優先權 5），在 \texttt{HAL\_GPIO\_EXTI\_Callback} 裡記時間、release semaphore；USER 鍵走 EXTI13 切換 LOG 模式；BlueNRG 的 IRQ 走 EXTI6 \\
 \textbf{計時與量測} & HW5 & DWT cycle counter 當 µs 時鐘；每 5 秒在 UART 印實際取樣率；D8 腳位在「偵測到→交給 BLE」期間拉高，可用示波器量處理時間 \\
 \textbf{感測器讀取} & HW2/HW6 & I2C2 400 kHz 讀 LSM6DSL（\texttt{imu\_lsm6dsl.c}）：設定 416 Hz、±16 g、±2000 dps、data-ready 接 INT1 \\
 \bottomrule
@@ -362,7 +363,7 @@ LED、GPIO & GPIO & 每打一下藍色 LED 亮 60 ms；D8 腳位在「偵測到�
 \textbf{BLE GATT server} & HW4 & 從 HW4 的 SensorDemo 改成自訂 service（\texttt{gatt\_db.c}）：HIT 用 notify 送打擊、CONFIG 用 write 收設定和校正指令；\texttt{app\_bluenrg\_ms.c} 處理連線與寫入事件 \\
 \textbf{BLE central} & HW4 & 電腦端用 bleak（\texttt{tools/ble\_monitor.py}）：搜尋 TAIKO-* 板子、連線、訂閱 notify、寫 CONFIG \\
 \textbf{UART} & HW1 & 115200 baud 印狀態；LOG 模式下每筆原始資料用 19 bytes 二進位封包送出（含檢查碼），\texttt{tools/serial\_logger.py} 錄下來 \\
-\textbf{GPIO} & HW1 & 藍色 LED 每下亮 60 ms；啟動時讀 USER 鍵（舊的左右手作法） \\
+\textbf{GPIO} & HW1 & 藍色 LED 每下亮 60 ms；USER 鍵：按一下切換 LOG 模式，開機時按住 = TAIKO-R \\
 \textbf{訊號處理} & — & 扣重力（一階低通）、峰值偵測、向量內積求夾角；全部整數運算，每筆約 100 cycle \\
 \bottomrule
 \end{tabularx}

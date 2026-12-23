@@ -168,7 +168,7 @@ Mac 那邊用 Python 寫，bleak 負責 BLE、pygame 負責遊戲。收到打擊
 \slide{課程技術怎麼用在專題（一）}{1 分 30 秒}
 這兩頁說明課程教的技術，分別用在我們專題的哪裡、程式寫在哪裡。
 \look{逐行}
-\textbf{RTOS 多工}，來自 HW1：我們用 FreeRTOS 建了三個 task，優先權分別是 High、AboveNormal、Normal，程式在 main.c 的三個 StartTask 函式。\textbf{Task 間通訊}也是 HW1：兩個 message queue，一個傳樣本、一個傳打擊，還有一個 semaphore 讓中斷叫醒取樣 task。\textbf{中斷}來自 HW6：感測器資料好了會觸發 EXTI 中斷，我們在 callback 裡記時間、叫醒 task；BLE 晶片有事件時也是用中斷通知。\textbf{計時與量測}來自 HW5：用 DWT cycle counter 當微秒時鐘，每 5 秒印一次實際取樣率，還預留一支 D8 腳位可以用示波器量處理時間。\textbf{感測器讀取}：用 I2C 400 kHz 讀 LSM6DSL，程式在 imu\_lsm6dsl.c。
+\textbf{RTOS 多工}，來自 HW1：我們用 FreeRTOS 建了三個 task，優先權分別是 High、AboveNormal、Normal，程式在 main.c 的三個 StartTask 函式。\textbf{Task 間通訊}也是 HW1：兩個 message queue，一個傳樣本、一個傳打擊，還有一個 semaphore 讓中斷叫醒取樣 task。\textbf{中斷}來自 HW6：感測器資料好了會觸發 EXTI 中斷，我們在 callback 裡記時間、叫醒 task；BLE 晶片有事件時也是用中斷通知；按 USER 鍵切換 LOG 模式也是中斷（EXTI13）。\textbf{計時與量測}來自 HW5：用 DWT cycle counter 當微秒時鐘，每 5 秒印一次實際取樣率，還預留一支 D8 腳位可以用示波器量處理時間。\textbf{感測器讀取}：用 I2C 400 kHz 讀 LSM6DSL，程式在 imu\_lsm6dsl.c。
 
 \slide{課程技術怎麼用在專題（二）}{1 分鐘}
 \textbf{BLE GATT server} 來自 HW4：我們把 HW4 的 SensorDemo 改成自己的 service，HIT 用 notify 送打擊，CONFIG 用 write 收設定和校正指令，程式在 gatt\_db.c 和 app\_bluenrg\_ms.c。電腦端是 \textbf{BLE central}，用 Python 的 bleak 套件連線、訂閱 notify。\textbf{UART} 用來印狀態，另外有一個 LOG 模式，會把每一筆原始資料用二進位封包送出來，讓我們在電腦上錄資料。\textbf{GPIO} 控制 LED，每打一下亮 60 毫秒。訊號處理的部分，扣重力、找峰值、算夾角，全部用整數運算，每筆大約 100 個 cycle。

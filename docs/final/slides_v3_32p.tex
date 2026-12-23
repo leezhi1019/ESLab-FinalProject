@@ -215,7 +215,7 @@
 \midrule
 \textbf{RTOS 多工} & HW1 & FreeRTOS 三個 task（取樣 High、偵測 AboveNormal、BLE Normal），互不拖累（\texttt{main.c}） \\
 \textbf{Task 間通訊} & HW1 & 兩個 queue（樣本 32 筆、打擊 16 筆）＋ 一個 semaphore（中斷叫醒取樣 task） \\
-\textbf{中斷} & HW6 & 感測器 data-ready → EXTI → 記時間戳、叫醒取樣；BlueNRG 事件也用中斷通知 \\
+\textbf{中斷} & HW6 & 感測器 data-ready → EXTI → 記時間戳、叫醒取樣；USER 鍵（EXTI13）切換 LOG 模式；BlueNRG 事件也用中斷通知 \\
 \textbf{計時} & HW5 & DWT cycle counter 當 µs 時鐘；每 5 秒印實際取樣率；D8 腳位可量處理時間 \\
 \textbf{感測器} & HW2/6 & I2C 讀 LSM6DSL：416 Hz、±16 g、±2000 dps（\texttt{imu\_lsm6dsl.c}） \\
 \textbf{BLE} & HW4 & 板子是 GATT server：HIT 用 notify 送打擊、CONFIG 用 write 收設定與校正指令（\texttt{gatt\_db.c}）；電腦用 bleak 連線 \\

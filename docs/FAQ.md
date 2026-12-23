@@ -12,7 +12,7 @@
 
 **Q：用到哪些課堂技術？**
 - RTOS 多工：FreeRTOS（CMSIS-RTOS v2）三個 task，搭配 queue 和 semaphore。
-- 中斷：感測器 data-ready 接 EXTI11，BlueNRG 的 IRQ 接 EXTI6。
+- 中斷：感測器 data-ready 接 EXTI11，USER 鍵接 EXTI13（切換 LOG 模式），BlueNRG 的 IRQ 接 EXTI6。
 - 無線：BLE 自訂 GATT service，用 notify 送打擊、write 調設定。
 - I/O：I2C 讀感測器，UART 輸出，LED，按鍵，GPIO。
 - 計時：DWT cycle counter 記 µs 時間戳。
