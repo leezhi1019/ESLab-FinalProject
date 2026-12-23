@@ -26,6 +26,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
+# figures use the same fonts as the documents: Times New Roman (+ 標楷體 for any Chinese)
+plt.rcParams["font.family"] = ["Times New Roman", "BiauKaiTC", "DejaVu Serif"]
+plt.rcParams["mathtext.fontset"] = "stix"
+plt.rcParams["axes.unicode_minus"] = False
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 # versions of the detector / classifier, by log time (YYYYMMDD_HHMMSS)

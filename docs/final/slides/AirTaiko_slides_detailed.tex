@@ -1,4 +1,4 @@
-% AirTaiko final presentation -- compile with XeLaTeX (latexmk -xelatex slides_final.tex)
+% AirTaiko final presentation, detailed 64-page version -- compile with XeLaTeX: latexmk -xelatex AirTaiko_slides_detailed.tex
 \documentclass[aspectratio=169, 12pt]{beamer}
 \usepackage{fontspec}
 % ---- fonts: Chinese = 標楷體 (BiauKai TC), English = Times New Roman ----
@@ -33,13 +33,13 @@
 \usepackage{booktabs, tabularx, array, graphicx}
 \usepackage{tikz}
 \usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
-\graphicspath{{../figures/}}
+\graphicspath{{../../figures/}}
 
 \definecolor{taikored}{RGB}{200,45,35}
 \definecolor{taikoblue}{RGB}{40,110,190}
 \definecolor{ink}{RGB}{35,35,40}
 \definecolor{quiet}{RGB}{110,110,118}
-\definecolor{good}{RGB}{47,143,79}
+\definecolor{good}{RGB}{47,147,79}
 \setbeamertemplate{navigation symbols}{}
 \setbeamercolor{normal text}{fg=ink}
 \setbeamercolor{frametitle}{fg=ink}
@@ -106,7 +106,7 @@
 \end{column}
 \end{columns}
 \vspace{0.3em}
-{\scriptsize\color{quiet} 每個主題都附上簡化過的程式碼。所有數字都來自 143 場實際遊戲紀錄（11/19–12/17，13090 下打擊），由 \texttt{tools/analyze\_logs.py} 自動計算。最後附「備用 Q\&A」。}
+{\scriptsize\color{quiet} 每個主題都附上簡化過的程式碼。所有數字都來自 147 場實際遊戲紀錄（11/19–12/17，13275 下打擊），由 \texttt{tools/analyze\_logs.py} 自動計算。最後附「備用 Q\&A」。}
 \end{frame}
 
 % ================================================================= glossary 1
@@ -184,7 +184,7 @@ bleak、pygame & Python 套件：bleak 做 BLE 連線，pygame 做遊戲畫面�
 敲擊偵測 & 在板子上即時偵測「空中急停」，每一下只算一次 & 已完成 \\
 咚咔分類 & 往下打 = \don、往側邊打 = \ka，準確率 $>$ 90\% & \textbf{92.9\%} \\
 時間準確度 & 誤差遠小於「良」的 ±50 ms & 中位數 \textbf{+4 ms}，88\% 在 ±50 ms 內 \\
-無線 & 兩支鼓棒同時用 BLE 連到電腦，延遲抖動不影響判定 & 抖動 95\% $<$ 12.5 ms，不影響 \\
+無線 & 兩支鼓棒同時用 BLE 連到電腦，延遲抖動不影響判定 & 抖動 95\% $<$ 12.4 ms，不影響 \\
 遊戲 & 自製遊戲：選歌、捲動音符、判定、計分、結果畫面 & 6 首、兩種難度 \\
 譜面 & 從音樂檔自動產生譜面 & \texttt{auto\_chart.py} \\
 部署 & 開機自動廣播，雙擊一個檔案就能玩 & \texttt{AirTaiko.command} \\
@@ -946,7 +946,7 @@ return 1;                       /* one hit! */
 \toprule
 & \textbf{作法與發現的問題} & \textbf{準確率} \\
 \midrule
-v1 & 看急停時加速度的方向。斜著打就分錯 & 71.3\% \\
+v1 & 看急停時加速度的方向。斜著打就分錯 & 78.9\% \\
 v2 & 改看最快的旋轉軸。\don 混到「從側邊收回」的轉動，\don 只對 63\% & 76.9\% \\
 v3 & 只看\textbf{被煞住}的轉動，收回的動作抵消掉 & 86.4\% \\
 v4 & 重力只在\textbf{真正靜止}時更新，修好「上面」漂移 & 85.2\% \\
@@ -1120,7 +1120,7 @@ def classify(self, stick, feats, board_kind):
 \end{column}
 \begin{column}{0.46\textwidth}
 \includegraphics[width=0.85\linewidth]{fig_jitter.png}\par
-{\scriptsize 13090 次 notify：抖動中位數 0 ms，95\% $<$ 12.5 ms，99\% $<$ 27.3 ms。判定用的是板子的時間，所以這些抖動\textbf{不會}改變判定；只有畫面和音效晚一點。}
+{\scriptsize 13275 次 notify：抖動中位數 0 ms，95\% $<$ 12.4 ms，99\% $<$ 27.1 ms。判定用的是板子的時間，所以這些抖動\textbf{不會}改變判定；只有畫面和音效晚一點。}
 \end{column}
 \end{columns}
 \end{frame}
@@ -1181,10 +1181,10 @@ def _on_notify(self, _char, data):
 \begin{column}{0.42\textwidth}
 \footnotesize
 \begin{itemize}
-\item 時間誤差 = 打擊時間 $-$ 音符時間（8828 下）。
-\item 中位數 \textbf{+4.3 ms}：幾乎沒有系統性的延遲。
-\item 中間 50\%：$-$14.8 到 +23.4 ms。
-\item \textbf{88.1\%} 落在 ±50 ms（良）內。
+\item 時間誤差 = 打擊時間 $-$ 音符時間（8989 下）。
+\item 中位數 \textbf{+4.0 ms}：幾乎沒有系統性的延遲。
+\item 中間 50\%：$-$14.9 到 +23.1 ms。
+\item \textbf{88.2\%} 落在 ±50 ms（良）內。
 \item 這個分布同時包含「人打得準不準」和「系統準不準」，系統的部分遠小於人的誤差。
 \end{itemize}
 \end{column}
@@ -1474,9 +1474,9 @@ dd.kdd.k
 \begin{center}
 \begin{tikzpicture}[font=\small,
   box/.style={draw=quiet!40, rounded corners=4pt, minimum width=3.2cm, minimum height=2.1cm, text width=3.1cm, align=center, fill=white}]
-\node[box] (a) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 92.9\%}\\[4pt]咚咔分類準確率\\{\scriptsize\color{quiet} 4808 下（第一版 71\%）}};
+\node[box] (a) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 92.9\%}\\[4pt]咚咔分類準確率\\{\scriptsize\color{quiet} 4808 下（第一版 79\%）}};
 \node[box, right=0.15cm of a] (b) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 88\%}\\[4pt]落在「良」±50 ms\\{\scriptsize\color{quiet} 誤差中位數 +4 ms}};
-\node[box, right=0.15cm of b] (c) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 12.5 ms}\\[4pt]BLE 抖動 95 百分位\\{\scriptsize\color{quiet} 13090 次 notify}};
+\node[box, right=0.15cm of b] (c) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 12.4 ms}\\[4pt]BLE 抖動 95 百分位\\{\scriptsize\color{quiet} 13275 次 notify}};
 \node[box, right=0.15cm of c] (d) {{\fontsize{19}{22}\selectfont\color{good}\bfseries $\approx$10 ms}\\[4pt]峰值 → 確認打擊\\{\scriptsize\color{quiet} 板上處理}};
 \end{tikzpicture}
 \end{center}
@@ -1541,7 +1541,7 @@ I2C & 100 kHz & 一次讀取約 1.3 ms，佔掉取樣間隔一半 & 400 kHz，�
 \toprule
 \textbf{版本／項目} & \textbf{原本} & \textbf{發現的問題} & \textbf{最後，為什麼比較好} \\
 \midrule
-v1 → v2 & 看急停時加速度的方向（往下 = 咚） & 斜著打、咚咔交替時方向很斜，只有 71\% & 改看旋轉軸：點頭 vs 搖頭，和鼓棒傾斜無關 \\
+v1 → v2 & 看急停時加速度的方向（往下 = 咚） & 斜著打、咚咔交替時方向很斜，只有 79\% & 改看旋轉軸：點頭 vs 搖頭，和鼓棒傾斜無關 \\
 v2 → v3 & 看「最快」的旋轉軸 & 打咚時手同時從側邊收回，混到橫向轉動，咚只對 63\% & 只看「被煞住」的轉動，收回的動作前後相減抵消 \\
 v3 → v4 & 重力寬鬆更新 & 打一陣子咚全變咔、停一下又好，看起來隨機 & 嚴格靜止才更新（從紀錄發現咔的方向和咚一樣才找到） \\
 v4 → v5 & 板子固定規則（0.5 分界）& 每次重新接上錯法都不同；每個人打法不同 & 每首歌前校準：0xCA 重新學「上面」＋ 5 咚 5 咔最近中心法 \\
@@ -1691,7 +1691,7 @@ SENSOR 2 KB、DSP 4 KB、BLE 4 KB。
 \begin{frame}{Q\&A（三）：偵測演算法}
 \scriptsize
 \Q{為什麼不直接看加速度的方向分咚咔？}
-那是第一版，只有 71\%。斜著打、咚咔交替時，鼓棒停下的角度很斜，方向分不清；旋轉軸不受鼓棒傾斜影響。
+那是第一版，只有 79\%。斜著打、咚咔交替時，鼓棒停下的角度很斜，方向分不清；旋轉軸不受鼓棒傾斜影響。
 \Q{門檻（2500 / 2100 mg）怎麼決定的？}
 用 LOG 模式錄資料、在電腦上 replay 試不同門檻，再實際玩：咔 1800 太敏感（晃一下就觸發）、2500 太難打，所以 2100。
 \Q{為什麼用 0.5 當咚咔分界？}
@@ -1759,7 +1759,7 @@ $|\cos| = 0.5$ 就是旋轉軸和垂直方向夾 60°，大約在點頭（0°…
 \Q{準確率怎麼算的？正確答案從哪來？}
 每一下會對應到一個音符；那個音符是咚還是咔就是正確答案。算我們分對的比例。
 \Q{數據有多少？}
-143 場遊戲、13090 下打擊，9979 下對應到音符；v5 有 4808 下。
+147 場遊戲、13275 下打擊，10162 下對應到音符；v5 有 4808 下。
 \Q{為什麼第四版比第三版低？}
 第四版的資料包含兩支一起打、換不同人打，比第三版難；也因此發現每個人打法不同，做了個人校準。
 \Q{最難的問題是什麼？}

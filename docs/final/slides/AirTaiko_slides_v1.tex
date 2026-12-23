@@ -1,4 +1,4 @@
-% AirTaiko final presentation -- compile with XeLaTeX (latexmk -xelatex slides_final.tex)
+% AirTaiko final presentation, first 14-page version -- compile with XeLaTeX: latexmk -xelatex AirTaiko_slides_v1.tex
 \documentclass[aspectratio=169, 12pt]{beamer}
 \usepackage{fontspec}
 % ---- fonts: Chinese = 標楷體 (BiauKai TC), English = Times New Roman ----
@@ -33,13 +33,13 @@
 \usepackage{booktabs, tabularx, array, graphicx}
 \usepackage{tikz}
 \usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
-\graphicspath{{../figures/}}
+\graphicspath{{../../figures/}}
 
 \definecolor{taikored}{RGB}{200,45,35}
 \definecolor{taikoblue}{RGB}{40,110,190}
 \definecolor{ink}{RGB}{35,35,40}
 \definecolor{quiet}{RGB}{110,110,118}
-\definecolor{good}{RGB}{47,143,79}
+\definecolor{good}{RGB}{47,147,79}
 \setbeamertemplate{navigation symbols}{}
 \setbeamercolor{normal text}{fg=ink}
 \setbeamercolor{frametitle}{fg=ink}
@@ -188,7 +188,7 @@
 \end{tikzpicture}
 \end{center}
 \vspace{0.3em}
-{\scriptsize 416 Hz 取樣、±16 g、±2000 dps；演算法是純 C，可以在電腦上用錄下來的資料重跑、跑單元測試（29 個）。}
+{\scriptsize 416 Hz 取樣、±16 g、±2000 dps；演算法是純 C，可以在電腦上用錄下來的資料重跑、跑單元測試（26 個）。}
 \end{column}
 \end{columns}
 \end{frame}
@@ -261,8 +261,8 @@ v5 & 加上\textbf{個人校準}（下一頁） \\
 \begin{itemize}
 \item 打擊時間 = 加速度峰值，在中斷裡用 DWT 記 µs 時間戳。
 \item \textbf{時鐘同步}：電腦記住「到達時間 − 板子時間」最近 200 筆的最小值，把板子時間換成電腦時間。
-\item BLE 抖動：中位數 0 ms，95\% $<$ 12.5 ms；判定用板子時間，不受影響。
-\item 8828 下：誤差中位數 \textbf{+4 ms}，\textbf{88\%} 在 ±50 ms（良）內。
+\item BLE 抖動：中位數 0 ms，95\% $<$ 12.4 ms；判定用板子時間，不受影響。
+\item 8989 下：誤差中位數 \textbf{+4 ms}，\textbf{88\%} 在 ±50 ms（良）內。
 \end{itemize}
 \end{column}
 \end{columns}
@@ -297,15 +297,15 @@ v5 & 加上\textbf{個人校準}（下一頁） \\
 \begin{center}
 \begin{tikzpicture}[font=\small,
   box/.style={draw=quiet!40, rounded corners=4pt, minimum width=3.2cm, minimum height=2.1cm, text width=3.1cm, align=center, fill=white}]
-\node[box] (a) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 92.9\%}\\[4pt]咚咔分類準確率\\{\scriptsize\color{quiet} 4808 下（第一版 71\%）}};
+\node[box] (a) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 92.9\%}\\[4pt]咚咔分類準確率\\{\scriptsize\color{quiet} 4808 下（第一版 79\%）}};
 \node[box, right=0.15cm of a] (b) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 88\%}\\[4pt]落在「良」±50 ms\\{\scriptsize\color{quiet} 誤差中位數 +4 ms}};
-\node[box, right=0.15cm of b] (c) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 12.5 ms}\\[4pt]BLE 抖動 95 百分位\\{\scriptsize\color{quiet} 13090 次 notify}};
+\node[box, right=0.15cm of b] (c) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 12.4 ms}\\[4pt]BLE 抖動 95 百分位\\{\scriptsize\color{quiet} 13275 次 notify}};
 \node[box, right=0.15cm of c] (d) {{\fontsize{19}{22}\selectfont\color{good}\bfseries $\approx$10 ms}\\[4pt]峰值 → 確認打擊\\{\scriptsize\color{quiet} 板上處理}};
 \end{tikzpicture}
 \end{center}
 \vspace{0.6em}
 \begin{itemize}\small
-\item 數據來自 143 場實際遊戲紀錄（13090 下），用 \texttt{tools/analyze\_logs.py} 自動計算。
+\item 數據來自 147 場實際遊戲紀錄（13275 下），用 \texttt{tools/analyze\_logs.py} 自動計算。
 \item 兩支鼓棒同時連線，開機即廣播；遊戲雙擊 \texttt{AirTaiko.command} 啟動、自動連線。
 \end{itemize}
 \end{frame}

@@ -1,89 +1,43 @@
-# Prerequisites
-*.d
-
-# Object files
-*.o
-*.ko
-*.obj
-*.elf
-
-# Linker output
-*.ilk
-*.map
-*.exp
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Libraries
-*.lib
-*.a
-*.la
-*.lo
-
-# Shared objects (inc. Windows DLLs)
-*.dll
-*.so
-*.so.*
-*.dylib
-
-# Executables
-*.exe
-*.out
-*.app
-*.i*86
-*.x86_64
-*.hex
-
-# Debug files
-*.dSYM/
-*.su
-*.idb
-*.pdb
-
-# Kernel Module Compile Results
-*.mod*
-*.cmd
-.tmp_versions/
-modules.order
-Module.symvers
-Mkfile.old
-dkms.conf
-
-# debug information files
-*.dwo
-
+# ---- build outputs -------------------------------------------------------
 # STM32CubeIDE
 Debug/
 Release/
 .settings/
-
+*.o
+*.d
+*.elf
+*.map
+*.list
+*.hex
+*.su
+# host test binaries (firmware/test/build.sh)
+firmware/test/replay
+firmware/test/test_hit_detect
 # LaTeX
 *.aux
 *.log
+*.nav
 *.out
+*.snm
+*.toc
+*.vrb
 *.synctex.gz
+*.fdb_latexmk
+*.fls
 
-# Python / tools
+# ---- Python --------------------------------------------------------------
 venv/
 __pycache__/
 *.pyc
 
-# AirTaiko: game logs, local stick assignment, host test binaries
+# ---- local data (not shared) ---------------------------------------------
+# every game's hit log (read by tools/analyze_logs.py)
 game/logs/
+# left/right assignment of this computer's sticks
 game/sticks.json
-firmware/test/replay
-firmware/test/test_hit_detect
-
-# Music: keep only our own synthesized demo track (songs from elsewhere are copyrighted)
+# songs are copyrighted: keep only our own demo track
 game/music/*
 !game/music/demo.ogg
+
+# ---- OS ------------------------------------------------------------------
 .DS_Store
-*.vrb
-*.aux
-*.log
-*.nav
-*.snm
-*.toc
-*.out

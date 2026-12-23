@@ -1,8 +1,10 @@
 // Render a parsed deck JSON (from parse_beamer.py + script_notes.py) as an editable .pptx
-// usage: node render_pptx.js deck.json out.pptx "deck title"
+// usage: node render_pptx.js deck.json out.pptx "deck title"   (npm install pptxgenjs jszip)
 const fs = require('fs');
 const pptxgen = require('pptxgenjs');
-const { applyTheme } = require(process.env.PPTX_SKILL + '/scripts/apply_theme.js');
+// optional: write the colour theme into the .pptx (needs an apply_theme.js helper; skipped when absent)
+let applyTheme = async () => {};
+try { if (process.env.PPTX_THEME_JS) applyTheme = require(process.env.PPTX_THEME_JS).applyTheme; } catch (e) { /* keep default */ }
 
 const [, , inJson, outFile, deckTitle] = process.argv;
 const deck = JSON.parse(fs.readFileSync(inJson, 'utf8'));

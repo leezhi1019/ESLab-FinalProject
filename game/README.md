@@ -1,6 +1,6 @@
-# AirTaiko 遊戲畫面（雛形）
+# AirTaiko 遊戲
 
-用 pygame 寫的太鼓遊戲，可以接 BLE 鼓棒（`TAIKO-L`、`TAIKO-R`），也可以只用鍵盤玩。沒有音樂檔，改用節拍器聲提示節奏，打擊時會播放合成的鼓聲。
+用 pygame 寫的太鼓遊戲。接上兩支 BLE 鼓棒（`TAIKO-*`）就能玩，沒有鼓棒時也可以用鍵盤玩。每首歌開始前會做個人校準，打擊會依板子的時間戳判定，並在 `logs/` 留下每一下的紀錄。
 
 ## 執行
 
@@ -106,4 +106,7 @@ d.k.D.K.                d=咚 k=咔 D=大咚 K=大咔 .=休息（也可以用 TJ
 - `taiko_game.py`：畫面、輸入（BLE 和鍵盤）、聲音
 - `judge.py`：判定、計分、連擊（不依賴 pygame，可以單獨測試）
 - `chart.py`：讀取譜面
+- `player_model.py`：個人校準（每首歌前 5 咚 5 咔，最近中心法）
+- `auto_chart.py`：從音樂自動產生譜面；`record_chart.py`：跟著音樂手動打出譜面
+- `make_demo_music.py`：合成 Demo 配樂 `music/demo.ogg`
 - `test_judge.py`：判定邏輯的測試，執行 `python test_judge.py`

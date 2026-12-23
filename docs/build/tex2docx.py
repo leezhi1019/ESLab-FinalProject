@@ -149,7 +149,7 @@ def main(src, dst, work):
     doc = '\\documentclass{article}\n\\usepackage{graphicx}\n' + meta + '\\begin{document}\n' + body + '\n\\end{document}\n'
     tmp = os.path.join(work, 'clean.tex')
     open(tmp, 'w', encoding='utf-8').write(doc)
-    figdir = os.path.abspath(os.path.join(os.path.dirname(src), '..', 'figures'))
+    figdir = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'figures'))
     subprocess.run(['pandoc', tmp, '-f', 'latex', '-o', dst, '--reference-doc', reference_docx(work), '--resource-path', '%s:%s:%s' % (figdir, work, os.path.dirname(src))],
                    check=True)
 

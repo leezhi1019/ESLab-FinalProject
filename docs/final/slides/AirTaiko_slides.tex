@@ -1,4 +1,4 @@
-% AirTaiko final presentation -- compile with XeLaTeX (latexmk -xelatex slides_final.tex)
+% AirTaiko final presentation, 32 pages -- compile with XeLaTeX: latexmk -xelatex AirTaiko_slides.tex
 \documentclass[aspectratio=169, 12pt]{beamer}
 \usepackage{fontspec}
 % ---- fonts: Chinese = 標楷體 (BiauKai TC), English = Times New Roman ----
@@ -33,13 +33,13 @@
 \usepackage{booktabs, tabularx, array, graphicx}
 \usepackage{tikz}
 \usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
-\graphicspath{{../figures/}}
+\graphicspath{{../../figures/}}
 
 \definecolor{taikored}{RGB}{200,45,35}
 \definecolor{taikoblue}{RGB}{40,110,190}
 \definecolor{ink}{RGB}{35,35,40}
 \definecolor{quiet}{RGB}{110,110,118}
-\definecolor{good}{RGB}{47,143,79}
+\definecolor{good}{RGB}{47,147,79}
 \setbeamertemplate{navigation symbols}{}
 \setbeamercolor{normal text}{fg=ink}
 \setbeamercolor{frametitle}{fg=ink}
@@ -105,7 +105,7 @@
 板上即時偵測空中敲擊，每下只算一次 & 完成 \\
 咚咔分類準確率 $>$ 90\% & \textbf{92.9\%} \\
 時間誤差遠小於 ±50 ms & 中位數 \textbf{+4 ms}，88\% 在 ±50 ms 內 \\
-兩支同時 BLE 連線，延遲不影響判定 & 抖動 95\% $<$ 12.5 ms，不影響 \\
+兩支同時 BLE 連線，延遲不影響判定 & 抖動 95\% $<$ 12.4 ms，不影響 \\
 自製遊戲、自動產生譜面 & 6 首 × 簡單／困難 \\
 開機即用 & 雙擊 \texttt{AirTaiko.command} \\
 \bottomrule
@@ -529,7 +529,7 @@ if (peak_mg < (type == HIT_DON ? 2500 : 2100))
 \toprule
 & \textbf{作法與發現的問題} & \textbf{準確率} \\
 \midrule
-v1 & 看急停時加速度的方向。斜著打就分錯 & 71.3\% \\
+v1 & 看急停時加速度的方向。斜著打就分錯 & 78.9\% \\
 v2 & 改看最快的旋轉軸。\don 混到「從側邊收回」的轉動，\don 只對 63\% & 76.9\% \\
 v3 & 只看\textbf{被煞住}的轉動，收回的動作抵消掉 & 86.4\% \\
 v4 & 重力只在\textbf{真正靜止}時更新，修好「上面」漂移 & 85.2\% \\
@@ -632,7 +632,7 @@ v4 比 v3 低一點，是因為 v4 的資料包含兩支一起打、換不同人
 \item 打擊的電腦時間 = 板子時間戳 ＋ 最小偏移。
 \end{enumerate}
 \begin{itemize}\scriptsize
-\item 實測抖動：中位數 0 ms、95\% $<$ 12.5 ms、99\% $<$ 27.3 ms。
+\item 實測抖動：中位數 0 ms、95\% $<$ 12.4 ms、99\% $<$ 27.1 ms。
 \item 判定用板子的時間 → 抖動\textbf{不影響判定}，只讓畫面、音效晚一點。
 \end{itemize}
 \end{column}
@@ -647,10 +647,10 @@ v4 比 v3 低一點，是因為 v4 的資料包含兩支一起打、換不同人
 \begin{column}{0.42\textwidth}
 \footnotesize
 \begin{itemize}
-\item 時間誤差 = 打擊時間 $-$ 音符時間（8828 下）。
-\item 中位數 \textbf{+4.3 ms}：幾乎沒有系統性的延遲。
-\item 中間 50\%：$-$14.8 到 +23.4 ms。
-\item \textbf{88.1\%} 落在 ±50 ms（良）內。
+\item 時間誤差 = 打擊時間 $-$ 音符時間（8989 下）。
+\item 中位數 \textbf{+4.0 ms}：幾乎沒有系統性的延遲。
+\item 中間 50\%：$-$14.9 到 +23.1 ms。
+\item \textbf{88.2\%} 落在 ±50 ms（良）內。
 \item 這個分布同時包含「人打得準不準」和「系統準不準」，系統的部分遠小於人的誤差。
 \end{itemize}
 \end{column}
@@ -777,9 +777,9 @@ dd.kdd.k
 \begin{center}
 \begin{tikzpicture}[font=\small,
   box/.style={draw=quiet!40, rounded corners=4pt, minimum width=3.2cm, minimum height=2.1cm, text width=3.1cm, align=center, fill=white}]
-\node[box] (a) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 92.9\%}\\[4pt]咚咔分類準確率\\{\scriptsize\color{quiet} 4808 下（第一版 71\%）}};
+\node[box] (a) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 92.9\%}\\[4pt]咚咔分類準確率\\{\scriptsize\color{quiet} 4808 下（第一版 79\%）}};
 \node[box, right=0.15cm of a] (b) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 88\%}\\[4pt]落在「良」±50 ms\\{\scriptsize\color{quiet} 誤差中位數 +4 ms}};
-\node[box, right=0.15cm of b] (c) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 12.5 ms}\\[4pt]BLE 抖動 95 百分位\\{\scriptsize\color{quiet} 13090 次 notify}};
+\node[box, right=0.15cm of b] (c) {{\fontsize{19}{22}\selectfont\color{good}\bfseries 12.4 ms}\\[4pt]BLE 抖動 95 百分位\\{\scriptsize\color{quiet} 13275 次 notify}};
 \node[box, right=0.15cm of c] (d) {{\fontsize{19}{22}\selectfont\color{good}\bfseries $\approx$10 ms}\\[4pt]峰值 → 確認打擊\\{\scriptsize\color{quiet} 板上處理}};
 \end{tikzpicture}
 \end{center}
@@ -892,7 +892,7 @@ BLE 點對點、低功耗、不用 AP，HW4 做過；打擊事件只有 19 bytes
 \begin{frame}{備用 Q\&A（二）：偵測與校準}
 \scriptsize
 \Q{為什麼不直接看加速度方向分咚咔？}
-那是第一版，只有 71\%：斜著打、咚咔交替時方向很斜。旋轉軸（點頭 vs 搖頭）不受鼓棒傾斜影響。
+那是第一版，只有 79\%：斜著打、咚咔交替時方向很斜。旋轉軸（點頭 vs 搖頭）不受鼓棒傾斜影響。
 \Q{門檻 2500／2100 mg、分界 0.5 怎麼來的？}
 LOG 模式錄資料、在電腦 replay 試不同值再實際玩：咔 1800 太敏感、2500 太難打。$|\cos|$ = 0.5 是旋轉軸和垂直夾 60°，在點頭與搖頭中間；校準後由每個人的資料決定。
 \Q{有用 FFT、濾波器、機器學習嗎？}
@@ -914,7 +914,7 @@ FIR 高通會濾掉重力，但我們需要重力知道「上面」，所以改�
 \Q{會掉包嗎？}
 每下有序號，電腦統計掉包，測試 0；BLE 本身也會重傳。
 \Q{準確率怎麼算？正確答案哪來？}
-每一下對應到一個音符，那個音符是咚還是咔就是答案。143 場、13090 下，v5 有 4808 下。
+每一下對應到一個音符，那個音符是咚還是咔就是答案。147 場、13275 下，v5 有 4808 下。
 \Q{為什麼 v4 比 v3 低？}
 v4 包含兩支一起打、換不同人打，比較難；也因此發現每人打法不同，做了個人校準。
 \Q{譜面手寫嗎？為什麼跟鼓聲不跟人聲？音樂版權？}
