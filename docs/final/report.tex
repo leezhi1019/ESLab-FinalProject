@@ -2,24 +2,36 @@
 \documentclass[12pt, a4paper]{article}
 \usepackage[a4paper, margin=2.5cm, headheight=15pt]{geometry}
 \usepackage{fontspec}
-% Mac (MacTeX): xeCJK with Times New Roman + Kaiti TC; otherwise free fonts.
-\IfFileExists{ctexhook.sty}{%
+% ---- fonts: Chinese = 標楷體 (BiauKai TC), English = Times New Roman ----
+\IfFileExists{xeCJK.sty}{%
   \usepackage{xeCJK}
-  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
-  \IfFontExistsTF{Kaiti TC}{%
-    \setCJKmainfont[AutoFakeBold=4, AutoFakeSlant=0.2]{Kaiti TC}
-    \setCJKsansfont[AutoFakeBold=4, AutoFakeSlant=0.2]{Kaiti TC}
-    \setCJKmonofont{Kaiti TC}}{%
-    \setCJKmainfont[AutoFakeBold=2]{Noto Serif CJK TC}
-    \setCJKmonofont{Noto Sans CJK TC}}
-  \linespread{1.25}
+  \setmainfont{Times New Roman}
+  \setsansfont{Times New Roman}
+  \setCJKmainfont[AutoFakeBold=3, AutoFakeSlant=0.2]{BiauKaiTC}
+  \setCJKsansfont[AutoFakeBold=3, AutoFakeSlant=0.2]{BiauKaiTC}
+  \setCJKmonofont[AutoFakeBold=3]{BiauKaiTC}
 }{%
-  \setmainfont{Noto Serif CJK TC}[BoldFont={* Bold}, ItalicFont={*}, ItalicFeatures={FakeSlant=0.2}]
-  \setmonofont{Noto Sans CJK TC}[Scale=0.85]
+  % TeX without xeCJK: switch to BiauKai for every CJK character
+  \setmainfont{Times New Roman}
+  \setsansfont{Times New Roman}
+  \newfontfamily\cjkfont{BiauKaiTC}[BoldFont={BiauKaiTC}, BoldFeatures={FakeBold=3},
+    ItalicFont={BiauKaiTC}, ItalicFeatures={FakeSlant=0.2},
+    BoldItalicFont={BiauKaiTC}, BoldItalicFeatures={FakeBold=3, FakeSlant=0.2}]
+  \XeTeXinterchartokenstate=1
+  \newXeTeXintercharclass\cjkclass
+  \def\setcjkrange##1##2{\count255=##1\relax\loop\XeTeXcharclass\count255=\cjkclass
+    \ifnum\count255<##2\advance\count255 by 1\repeat}
+  \setcjkrange{"2E80}{"2FDF}\setcjkrange{"3000}{"303F}\setcjkrange{"3100}{"312F}
+  \setcjkrange{"31A0}{"31BF}\setcjkrange{"3400}{"4DBF}\setcjkrange{"4E00}{"9FFF}
+  \setcjkrange{"2600}{"27BF}\setcjkrange{"F900}{"FAFF}\setcjkrange{"FE30}{"FE4F}\setcjkrange{"FF00}{"FFEF}
+  \XeTeXinterchartoks 0 \cjkclass = {\begingroup\cjkfont}
+  \XeTeXinterchartoks 4095 \cjkclass = {\begingroup\cjkfont}
+  \XeTeXinterchartoks \cjkclass 0 = {\endgroup}
+  \XeTeXinterchartoks \cjkclass 4095 = {\endgroup}
   \XeTeXlinebreaklocale "zh"
   \XeTeXlinebreakskip = 0pt plus 1pt
-  \linespread{1.2}
 }
+\linespread{1.25}
 \sloppy
 \usepackage{indentfirst}
 \setlength{\parindent}{2em}

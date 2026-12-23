@@ -1,23 +1,32 @@
 % AirTaiko final presentation -- compile with XeLaTeX (latexmk -xelatex slides_final.tex)
 \documentclass[aspectratio=169, 12pt]{beamer}
 \usepackage{fontspec}
-% Mac (MacTeX): xeCJK with Times New Roman + Kaiti TC.
-% A TeX without xeCJK (small TeX Live): one CJK font for everything + Chinese line breaking.
-\IfFileExists{ctexhook.sty}{%
+% ---- fonts: Chinese = 標楷體 (BiauKai TC), English = Times New Roman ----
+\IfFileExists{xeCJK.sty}{%
   \usepackage{xeCJK}
-  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}\setsansfont{Times New Roman}}
-    {\setmainfont{TeX Gyre Termes}\setsansfont{TeX Gyre Termes}}
-  \IfFontExistsTF{Kaiti TC}{%
-    \setCJKmainfont[AutoFakeBold=4, AutoFakeSlant=0.2]{Kaiti TC}
-    \setCJKsansfont[AutoFakeBold=4, AutoFakeSlant=0.2]{Kaiti TC}
-    \setCJKmonofont{Kaiti TC}}{%
-    \setCJKmainfont[AutoFakeBold=2]{Noto Serif CJK TC}
-    \setCJKsansfont[AutoFakeBold=2]{Noto Serif CJK TC}
-    \setCJKmonofont{Noto Sans CJK TC}}
+  \setmainfont{Times New Roman}
+  \setsansfont{Times New Roman}
+  \setCJKmainfont[AutoFakeBold=3, AutoFakeSlant=0.2]{BiauKaiTC}
+  \setCJKsansfont[AutoFakeBold=3, AutoFakeSlant=0.2]{BiauKaiTC}
+  \setCJKmonofont[AutoFakeBold=3]{BiauKaiTC}
 }{%
-  \setmainfont{Noto Serif CJK TC}[BoldFont={* Bold}, ItalicFont={*}, ItalicFeatures={FakeSlant=0.2}]
-  \setsansfont{Noto Serif CJK TC}[BoldFont={* Bold}, ItalicFont={*}, ItalicFeatures={FakeSlant=0.2}]
-  \setmonofont{Noto Sans CJK TC}[Scale=0.9]
+  % TeX without xeCJK: switch to BiauKai for every CJK character
+  \setmainfont{Times New Roman}
+  \setsansfont{Times New Roman}
+  \newfontfamily\cjkfont{BiauKaiTC}[BoldFont={BiauKaiTC}, BoldFeatures={FakeBold=3},
+    ItalicFont={BiauKaiTC}, ItalicFeatures={FakeSlant=0.2},
+    BoldItalicFont={BiauKaiTC}, BoldItalicFeatures={FakeBold=3, FakeSlant=0.2}]
+  \XeTeXinterchartokenstate=1
+  \newXeTeXintercharclass\cjkclass
+  \def\setcjkrange##1##2{\count255=##1\relax\loop\XeTeXcharclass\count255=\cjkclass
+    \ifnum\count255<##2\advance\count255 by 1\repeat}
+  \setcjkrange{"2E80}{"2FDF}\setcjkrange{"3000}{"303F}\setcjkrange{"3100}{"312F}
+  \setcjkrange{"31A0}{"31BF}\setcjkrange{"3400}{"4DBF}\setcjkrange{"4E00}{"9FFF}
+  \setcjkrange{"2600}{"27BF}\setcjkrange{"F900}{"FAFF}\setcjkrange{"FE30}{"FE4F}\setcjkrange{"FF00}{"FFEF}
+  \XeTeXinterchartoks 0 \cjkclass = {\begingroup\cjkfont}
+  \XeTeXinterchartoks 4095 \cjkclass = {\begingroup\cjkfont}
+  \XeTeXinterchartoks \cjkclass 0 = {\endgroup}
+  \XeTeXinterchartoks \cjkclass 4095 = {\endgroup}
   \XeTeXlinebreaklocale "zh"
   \XeTeXlinebreakskip = 0pt plus 1pt
 }
@@ -170,16 +179,16 @@
 \toprule
 \textbf{工作} & \textbf{板子} & \textbf{電腦} & \textbf{說明} \\
 \midrule
-取樣感測器、記時間戳 & ✔ & & 中斷當下記 µs 時間，最準 \\
-偵測「有沒有敲」 & ✔ & & 加速度尖峰 ＋ 轉動停下；每下只算一次（防回彈、防收回） \\
-咚咔\textbf{初步}判斷 & ✔ & & 用固定規則（旋轉軸 $|\cos| \geq 0.5$ → 咔），隨打擊一起送出 \\
-咚咔\textbf{最終}判斷 & & ✔ & 個人校準模型：比較像這個人的咚還是咔；沒有校準資料時就用板子的判斷 \\
-學習「上面」（重力） & ✔ & & 靜止時自動學；收到電腦的 \texttt{0xCA} 指令時重新學 \\
-決定左手右手 & & ✔ & 依 BLE 位址，存在 \texttt{sticks.json} \\
-時鐘同步 & & ✔ & 把板子的時間換成電腦的時間 \\
-判定 良／可／不可 & & ✔ & 打擊時間和音符時間比較 \\
-畫面、音效、音樂、計分 & & ✔ & pygame \\
-產生譜面 & & ✔ & 事先跑 \texttt{auto\_chart.py}，遊戲時不用 \\
+取樣感測器、記時間戳 & ● & & 中斷當下記 µs 時間，最準 \\
+偵測「有沒有敲」 & ● & & 加速度尖峰 ＋ 轉動停下；每下只算一次（防回彈、防收回） \\
+咚咔\textbf{初步}判斷 & ● & & 用固定規則（旋轉軸 $|\cos| \geq 0.5$ → 咔），隨打擊一起送出 \\
+咚咔\textbf{最終}判斷 & & ● & 個人校準模型：比較像這個人的咚還是咔；沒有校準資料時就用板子的判斷 \\
+學習「上面」（重力） & ● & & 靜止時自動學；收到電腦的 \texttt{0xCA} 指令時重新學 \\
+決定左手右手 & & ● & 依 BLE 位址，存在 \texttt{sticks.json} \\
+時鐘同步 & & ● & 把板子的時間換成電腦的時間 \\
+判定 良／可／不可 & & ● & 打擊時間和音符時間比較 \\
+畫面、音效、音樂、計分 & & ● & pygame \\
+產生譜面 & & ● & 事先跑 \texttt{auto\_chart.py}，遊戲時不用 \\
 \bottomrule
 \end{tabularx}
 \par\vspace{0.4em}

@@ -7,7 +7,8 @@ const { applyTheme } = require(process.env.PPTX_SKILL + '/scripts/apply_theme.js
 const [, , inJson, outFile, deckTitle] = process.argv;
 const deck = JSON.parse(fs.readFileSync(inJson, 'utf8'));
 
-const FONT = 'Microsoft JhengHei';
+const FONT = 'Times New Roman';   // Latin; East Asian text uses CJK_FONT (set in the XML below)
+const CJK_FONT = '標楷體';
 const MONO = 'Courier New';
 const INK = '232328', RED = 'C82D23', BLUE = '286EBE', QUIET = '6E6E76', GOOD = '2F8F4F';
 const THEME = {
@@ -341,6 +342,7 @@ async function fixParagraphProps(file) {
   for (const name of Object.keys(zip.files)) {
     if (!/^ppt\/slides\/slide\d+\.xml$/.test(name)) continue;
     let xml = await zip.file(name).async('string');
+    xml = xml.replace(/<a:ea typeface="[^"]*"/g, '<a:ea typeface="' + CJK_FONT + '"');
     xml = xml.replace(/<a:p>([\s\S]*?)<\/a:p>/g, (m, inner) => {
       let first = true;
       inner = inner.replace(/<a:pPr\b[^>]*?(\/>|>[\s\S]*?<\/a:pPr>)/g, (pp, _x, off) => {

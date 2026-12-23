@@ -2,6 +2,7 @@
 
 把 `docs/final/` 的 LaTeX 簡報、講稿與報告轉成可以直接編輯的 PowerPoint／Word 檔。
 
+- 字型：中文標楷體（BiauKaiTC／Windows 的「標楷體」）、英文 Times New Roman；字型檔不放在 repo。
 - 簡報 → `.pptx`：文字、表格、程式碼都是可編輯的文字框；tikz 圖轉成圖片；講稿放在每頁的「備忘稿」。
 - 報告、講稿 → `.docx`（pandoc）。
 
