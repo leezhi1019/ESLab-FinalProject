@@ -1188,7 +1188,7 @@ def _on_notify(self, _char, data):
 \sub{電腦上的兩條執行緒}
 \begin{itemize}\scriptsize
 \item \textbf{BLE 執行緒}：bleak 收 notify → 時鐘同步算出打擊的電腦時間 → 放進 queue。
-\item \textbf{遊戲主迴圈}（每秒 60 次）：從 queue 拿打擊 → 個人校準決定咚咔 → 判定 → 播音效 → 畫面。
+\item \textbf{遊戲主迴圈}（每秒 120 次）：從 queue 拿打擊 → 個人校準決定咚咔 → 判定 → 播音效 → 畫面。
 \end{itemize}
 \sub{時間怎麼換算}
 \begin{enumerate}\scriptsize

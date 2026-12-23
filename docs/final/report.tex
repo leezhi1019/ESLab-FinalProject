@@ -28,6 +28,12 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning, arrows.meta, fit, backgrounds, calc}
 \usepackage[hidelinks]{hyperref}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true, showstringspaces=false,
+  frame=lines, framesep=4pt, xleftmargin=1em, aboveskip=6pt, belowskip=6pt, commentstyle=\color{black!55},
+  keywordstyle=\bfseries}
+\lstdefinestyle{c}{language=C}
+\lstdefinestyle{py}{language=Python}
 \graphicspath{{../figures/}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \setlist{itemsep=1pt, topsep=3pt}
@@ -109,6 +115,70 @@
 \item 開機後鼓棒自動廣播；在 Mac 雙擊 \texttt{AirTaiko.command} 即開啟遊戲並自動連上兩支鼓棒。
 \end{itemize}
 
+\subsection{板子與電腦的分工}
+分工的原則是：需要即時、需要準確時間的事放在板子上；需要常常調整、或需要整首歌資訊的事放在電腦上。表~\ref{tab:split} 是每一項工作的位置。咚咔其實判斷了兩次：板子用固定規則先判一次、跟著打擊一起送出；電腦再用個人校準判一次，以電腦的結果為準（還沒校準時直接用板子的判斷）。
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l c c Y@{}}
+\toprule
+工作 & 板子 & 電腦 & 說明 \\
+\midrule
+取樣、記時間戳 & ● & & 在 data-ready 中斷當下記 µs 時間 \\
+偵測「有沒有敲」 & ● & & 加速度尖峰 ＋ 轉動停下；每下只算一次 \\
+咚咔初步判斷 & ● & & 被煞住的旋轉軸 $|\cos| \ge 0.5$ → 咔，隨打擊送出 \\
+學「上面」（重力） & ● & & 靜止時自動學；收到 \texttt{0xCA} 時重新學 \\
+咚咔最終判斷 & & ● & 個人校準（最近中心法） \\
+左右手、時鐘同步 & & ● & 依 BLE 位址分配；把板子時間換成電腦時間 \\
+判定、計分、畫面、音樂 & & ● & pygame \\
+產生譜面 & & ● & 事先以 \texttt{auto\_chart.py} 產生，遊戲時不需要計算 \\
+\bottomrule
+\end{tabularx}
+\caption{板子與電腦的分工。}\label{tab:split}
+\end{table}
+
+\subsection{一次敲擊的流程與時間}
+表~\ref{tab:journey} 是一下敲擊從手到螢幕經過的每一步，以及每一步大約花多少時間。關鍵是第 2 步記下的時間戳會一路跟著這一下送到電腦，判定用的是它，所以後面各步驟的延遲（尤其是 BLE 的排隊時間）只會讓畫面和音效晚一點，不會改變「良／可／不可」。
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}r l Y l@{}}
+\toprule
+& 在哪裡 & 發生什麼事 & 時間 \\
+\midrule
+1 & LSM6DSL & 揮動急停產生 10--30~ms 的加速度尖峰；每 2.4~ms 一筆資料，拉高 INT1 & 2.4~ms／筆 \\
+2 & 中斷 ISR & 讀 DWT 計數器記下時間戳，release semaphore & $<$ 1~µs \\
+3 & TASK\_SENSOR & I2C 讀 12 bytes，連同時間戳放進 \texttt{sampleQueue} & 約 0.35~ms \\
+4 & TASK\_DSP & 扣重力、追蹤尖峰、確認急停、分類、防重複 & 每筆約 100 cycle；峰值後約 10~ms 確認 \\
+5 & TASK\_BLE & 包成 19 bytes 以 notify 送出 & 等下一個 connection event，0--15~ms \\
+6 & Mac（bleak） & 收到封包，時鐘同步換成電腦時間 & 抖動 95\% $<$ 12.5~ms \\
+7 & 遊戲 & 個人校準決定咚咔，和音符比較，播音效、更新畫面 & 一個畫面 8~ms（120~fps） \\
+\bottomrule
+\end{tabularx}
+\caption{一次敲擊的流程。}\label{tab:journey}
+\end{table}
+
+\subsection{課程技術的應用}
+表~\ref{tab:course} 整理課程中的技術在本專題的用法與程式位置。
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+技術 & 來自 & 在本專題的用法（程式位置） \\
+\midrule
+RTOS 多工 & HW1 & FreeRTOS 三個任務，優先權 High／AboveNormal／Normal，取樣、偵測、BLE 互不拖累（\texttt{main.c}） \\
+任務間通訊 & HW1 & 兩個 message queue（樣本 32 筆、打擊 16 筆）與一個 binary semaphore（中斷叫醒取樣任務） \\
+中斷 & HW6 & 感測器 data-ready → PD11 → EXTI15\_10，優先權 5（$\ge 5$ 才能在 ISR 呼叫 RTOS 函式）；BlueNRG 事件走 EXTI6 \\
+計時與量測 & HW5 & DWT cycle counter 當 µs 時鐘；每 5 秒印實際取樣率；D8 腳位標出處理時間 \\
+感測器 I/O & HW2、HW6 & I2C2 400~kHz 讀 LSM6DSL：416~Hz、±16~g、±2000~dps（\texttt{imu\_lsm6dsl.c}） \\
+無線通訊 & HW4 & 板子為 GATT server：HIT 以 notify 送打擊、CONFIG 以 write 收設定與校正指令（\texttt{gatt\_db.c}）；電腦以 bleak 當 central 同時連兩支 \\
+UART、GPIO & HW1 & UART 印狀態與 LOG 模式原始資料；LED 每下亮 60~ms \\
+\bottomrule
+\end{tabularx}
+\caption{課程技術的應用。}\label{tab:course}
+\end{table}
+
 \section{作法}
 \subsection{鼓棒韌體：任務、中斷與時間戳}
 韌體延伸自 HW4（BLE GATT server），改成三個 FreeRTOS（CMSIS-RTOS v2）任務：
@@ -129,6 +199,24 @@ TASK\_BLE & Normal & \texttt{hitQueue}（最多等 5~ms） & 立刻 notify；平
 
 LSM6DSL 設定為 416~Hz、±16~g、±2000~dps，data-ready 以脈衝模式接到 INT1（EXTI11）。取樣率每 5 秒在 UART 印出一次，實測約 416--420~Hz，三個佇列都沒有丟資料。其他 I/O：電腦寫入 CONFIG 的模式欄位可切換到 LOG 模式，LOG 模式以 115200 baud 送出 19 bytes 的二進位封包（每個樣本一包，含檢查碼），供 \texttt{serial\_logger.py} 錄下原始資料；每次打擊藍色 LED 閃 60~ms；GPIO D8 在「偵測到」到「交給 BLE」之間拉高，可量測處理時間。
 
+中斷與取樣任務的核心如下（略去錯誤處理）。中斷服務程式只做兩件事，I2C 讀取放在任務中，讓中斷盡量短：
+\begin{lstlisting}[style=c]
+void HAL_GPIO_EXTI_Callback(uint16_t pin) {      /* 416 Hz data-ready */
+  if (pin == LSM6DSL_INT1_EXTI11_Pin) {
+    drdy_cycles = DWT->CYCCNT;                   /* time stamp now */
+    osSemaphoreRelease(drdySem);                 /* wake TASK_SENSOR */
+  }
+}
+void StartTaskSensor(void *arg) {                /* priority High */
+  for (;;) {
+    osSemaphoreAcquire(drdySem, 100);            /* sleep until data */
+    s.t_us = drdy_cycles / 80;                   /* 80 MHz -> us */
+    IMU_Read(&s.ax, &s.ay, &s.az, &s.gx, &s.gy, &s.gz);   /* I2C */
+    osMessageQueuePut(sampleQueue, &s, 0, 0);
+  }
+}
+\end{lstlisting}
+
 \subsection{敲擊偵測}
 在空中「敲」的特徵是揮動中突然急停：加速度出現短暫尖峰，同時旋轉快速變慢。演算法（\texttt{hit\_detect.c}，純 C、不依賴 HAL）如下：
 \begin{enumerate}
@@ -138,7 +226,37 @@ LSM6DSL 設定為 416~Hz、±16~g、±2000~dps，data-ready 以脈衝模式接�
 \item \textbf{分類}（見下節）。
 \item \textbf{防重複}：咚之後 80~ms 內不觸發（回彈）；咔之後 40~ms 就允許咚（咔常是咚的預備動作）；咔之後 600~ms 內方向相反的咔是「手收回來」，不算。
 \end{enumerate}
-演算法可以在電腦上用錄下的資料重跑（\texttt{replay}），並有 26 個合成資料的單元測試（例如斜著打、邊收回邊打、晃動、收回、連打、校正）。
+演算法可以在電腦上用錄下的資料重跑（\texttt{replay}），並有 26 個合成資料的單元測試（例如斜著打、邊收回邊打、晃動、收回、連打、校正）。主要參數與選擇的理由整理在表~\ref{tab:params}。
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l l Y@{}}
+\toprule
+參數 & 值 & 理由 \\
+\midrule
+取樣率 & 416~Hz & 急停尖峰 10--30~ms，每個尖峰有 4--12 點；208~Hz 太粗 \\
+量程 & ±16~g、±2000~dps & 急停可達 5--10~g、快速揮動超過 1000~dps，小量程會飽和 \\
+咚門檻 & 2500~mg & 低於此值容易把揮動中的晃動算成咚 \\
+咔門檻 & 2100~mg & 側邊急停天生較弱；1800 太敏感、2500 打不出來 \\
+咔最低揮速 & 300~dps & 排除手隨便晃動 \\
+急停條件 & $|\omega| < 0.75\,|\omega|_{\max}$ & 原本 0.6，打咔時手腕仍在轉，太多真的咔被丟掉 \\
+咚咔分界 & $|\cos| = 0.5$ & 旋轉軸與垂直夾 60°，在點頭（水平軸）與搖頭（垂直軸）中間 \\
+防回彈 & 80~ms & 急停後鼓棒回彈會產生第二個尖峰 \\
+咔收回窗口 & 600~ms & 揮出去再收回會被算兩下；只排除水平方向相反的 \\
+\bottomrule
+\end{tabularx}
+\caption{偵測演算法的主要參數。}\label{tab:params}
+\end{table}
+
+分類的核心是「被煞住的轉動」：取尖峰開始前 3 筆的角速度減去現在的角速度，再看它和重力的夾角。
+\begin{lstlisting}[style=c]
+/* rotation must be stopping: |w| < 0.75 |w_max|  (compare squares) */
+if (w2 * 100 >= gyro_max2_at_start * 56) return 0;
+/* rotation stopped by the hit = w (3 samples before spike) - w now */
+int32_t sw[3] = { wb[0] - gx, wb[1] - gy, wb[2] - gz };
+float c = axis_cos(sw, g);            /* |cos(axis, gravity)| */
+type = (c >= 0.5f) ? HIT_KA : HIT_DON;  /* vertical axis = KA */
+\end{lstlisting}
 
 \subsection{咚咔分類的演進}
 咚是往下打，旋轉軸是水平的（像點頭）；咔是往側邊打，旋轉軸接近垂直（像搖頭）。實作時遇到的問題都是從遊戲紀錄裡找出來的，共五個版本：
@@ -164,6 +282,26 @@ v5 & 加上開局校正與個人校準（3.6 節） & — \\
 \item \textbf{HIT}（notify，19 bytes）：鼓棒、種類、峰值（mg）、板子時間戳（µs）、序號、旋轉軸與垂直的 cos、被煞住的角速度向量、揮動軸 cos、急停加速度方向 cos。序號用來計算掉包；後面幾個特徵讓電腦可以重新分類。
 \item \textbf{CONFIG}（read/write，9 bytes）：咚／咔門檻、防重複時間、模式、咔的最低揮速，可以不重新燒錄就調整；只寫 1 byte \texttt{0xCA} 代表「現在校正上面的方向」。
 \end{itemize}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l l l@{}}
+\toprule
+Byte & 型別 & 內容（little endian） \\
+\midrule
+0 & u8 & 鼓棒編號 \\
+1 & u8 & 種類：1 = 咚、2 = 咔（板子的判斷） \\
+2--3 & u16 & 峰值加速度（mg） \\
+4--7 & u32 & 峰值時間戳（µs） \\
+8--9 & u16 & 序號 \\
+10 & u8 & 被煞住旋轉軸與垂直的 $|\cos| \times 100$ \\
+11--16 & 3 × i16 & 被煞住的角速度向量 \\
+17 & u8 & 最快旋轉軸的 $|\cos| \times 100$ \\
+18 & i8 & 急停加速度方向的 $\cos \times 100$ \\
+\bottomrule
+\end{tabular}
+\caption{HIT 封包格式。}
+\end{table}
 連線後板子要求 7.5--15~ms 的 connection interval（macOS 通常給 15~ms）。電腦端以 \texttt{bleak} 同時連兩支鼓棒；兩塊板子同名也沒關係，遊戲依 BLE 位址分配左右手並存在 \texttt{sticks.json}，按 S 可對調。
 
 \textbf{時鐘同步。}每收到一個事件，電腦計算 $\text{到達時間} - \text{板子時間}$，取最近 200 筆的最小值當作偏移量（最快送達的那一筆幾乎沒有排隊延遲），再把板子時間換成電腦時間。因此判定用的是「真正敲擊的時間」，BLE 晚到幾毫秒不影響結果；32 位元 µs 計數器溢位（約 71 分鐘）也會處理。
@@ -189,6 +327,10 @@ v4 之後剩下兩個問題：板子只記得最後一次靜止時的「上面�
 目前有 Demo（自製配樂）與 5 首歌、各兩種難度。
 
 \section{成果}\label{sec:results}
+\subsection{驗證方法}
+每一場遊戲的每一下都寫進 CSV：時間、鼓棒、板子的判斷、最後的判斷、對應的音符、時間誤差、三個特徵與 BLE 抖動。分類的「正確答案」是這一下對應到的音符是咚還是咔。每次修改的流程是：從紀錄找出錯在哪裡 → 用 LOG 模式錄下原始資料重現 → 在電腦上改演算法並以 replay 與單元測試驗證 → 燒錄後再玩一次，比較前後的準確率。版本之間以修改時間切分（v1 自 11/19、v2 自 11/26 15:57、v3 自 16:15、v4 自 17:09、v5 自 12/15）。
+
+\subsection{數據}
 以下數據由 \texttt{tools/analyze\_logs.py} 從 143 場實際遊戲紀錄（11/19--12/17，共 13090 下鼓棒打擊，其中 9979 下對應到音符）自動計算。
 
 \begin{figure}[H]
@@ -236,6 +378,30 @@ v5 + 個人校準 & 4808 & \textbf{92.9\%} & 94.2\% & 91.5\% \\
 \includegraphics[width=0.85\textwidth]{fig_sessions.png}
 \caption{每一場遊戲的咚咔分類準確率（依時間排序）。v5 之後多數場次在 95\% 以上；較低的場次多是第一次玩的人或 160~BPM 的困難譜面。}
 \end{figure}
+
+\section{從提案到最終版的設計變更}
+實作過程中有不少原本的計畫被證明不適合，表~\ref{tab:evo} 整理主要的變更與原因。
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l Y Y Y@{}}
+\toprule
+項目 & 提案（10 月） & 最終（12 月） & 為什麼改 \\
+\midrule
+取樣觸發 & Timer 中斷每 2.5~ms 讀一次 & 感測器 data-ready 中斷 & Timer 與感測器時鐘不同步，會讀到舊資料或重複讀；時間戳也不準 \\
+去重力 & CMSIS-DSP FIR 高通（HW7） & 靜止時估計重力向量再相減 & 濾掉重力就不知道「上面」，無法分咚咔；直接相減同時得到兩個資訊，運算也更少 \\
+咚咔分類 & 衝擊方向；不行改用決策樹 & 被煞住的旋轉軸 ＋ 個人校準 & 斜著打時方向分不清；每人每首只有 10 下資料，決策樹無法訓練 \\
+判斷位置 & 全部在板子 & 板子偵測，電腦最終判斷 & 每次調整都要重燒兩塊板子，也難以比較 \\
+左右手 & 開機按 USER 鍵 & 電腦依 BLE 位址分配 & 常忘記按、按了不一定生效、兩塊同名 \\
+原始資料 & BLE Raw Data characteristic & UART 二進位封包 & BLE 頻寬不夠；115200 baud 送不完文字格式 \\
+降低延遲 & 要求 7.5~ms connection interval、延遲校正模式 & 時鐘同步，以板子時間戳判定 & macOS 只給約 15~ms 且無法控制；用時間戳判定後延遲不影響結果 \\
+量測 & 邏輯分析儀、240~fps 慢動作攝影 & DWT 計時 ＋ 每一下的遊戲紀錄 & 延遲遠小於判定窗口，主要問題其實是分類準確率 \\
+大音符 & 單手也可觸發 & 兩支 40~ms 內一起打 & 單手觸發不像太鼓 \\
+譜面 & 手寫至少 2 首 & 從音樂自動產生，5 首＋Demo & 手寫太慢；也試過跟著人聲放音符，不如跟鼓聲自然 \\
+\bottomrule
+\end{tabularx}
+\caption{提案與最終版的差異。}\label{tab:evo}
+\end{table}
 
 \section{討論}
 \textbf{困難與解法。}(1)「哪邊是上面」的估計會漂移，是咚咔誤判最主要的原因，最後以「只在靜止時更新」加「開局校正」解決；(2) 一次揮動中常同時有多種轉動，只看被煞住的轉動才穩定；(3) 咔的收回動作與隨手晃動會被當成打擊，以方向與揮速條件排除；(4) 兩塊板子同名、以按鍵選左右不可靠，改由電腦依 BLE 位址分配。
